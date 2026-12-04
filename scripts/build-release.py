@@ -190,11 +190,15 @@ def csv_resource(name, path_in_zip, text_head):
 # ─────────────────────────── build ───────────────────────────
 
 def main():
-    if OUT.exists():
+    # --parts=open,raw,sqlite,files picks steps (default all); a partial run keeps what is already in release/<date>/
+    arg = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--parts=")), "open,raw,sqlite,files")
+    parts = set(arg.split(","))
+    if parts >= {"open", "raw", "sqlite", "files"} and OUT.exists():
         shutil.rmtree(OUT)
-    OUT.mkdir(parents=True)
-    print("refreshing opendata/ and the large CSVs")
-    export.main()
+    OUT.mkdir(parents=True, exist_ok=True)
+    if "open" in parts:
+        print("refreshing opendata/ and the large CSVs")
+        export.main()
 
     tables = {}  # name -> (sql) for the open data
     for rel, sql in export.SMALL.items():
@@ -206,6 +210,18 @@ def main():
     readme = (ROOT / "opendata" / "README.md").read_text(encoding="utf-8")
     licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
 
+    if "open" in parts:
+        open_data(c, tables, readme, licence)
+    if "raw" in parts:
+        raw_readings(c)
+    if "sqlite" in parts:
+        sqlite_file(c)
+    if "files" in parts:
+        other_files()
+    sums()
+
+
+def open_data(c, tables, readme, licence):
     # CSV zip
     print("CSV zip")
     resources = []
@@ -251,7 +267,11 @@ def main():
         z.writestr("tasmac-open-data/README.md", readme)
         z.writestr("tasmac-open-data/LICENSE", licence)
 
-    # raw readings, monthly
+
+
+def raw_readings(c):
+    tmp = OUT / "_parquet"
+    tmp.mkdir(exist_ok=True)
     print("raw readings")
     months = [r[0] for r in c.execute("SELECT DISTINCT substr(started_at, 1, 7) FROM snapshot ORDER BY 1")]
     with zipfile.ZipFile(OUT / "tasmac-stock-readings-parquet.zip", "w", zipfile.ZIP_STORED) as z:
@@ -272,7 +292,8 @@ def main():
         z.writestr("tasmac-stock-readings/README.md", RAW_README)
     tmp.rmdir()
 
-    # compact SQLite
+
+def sqlite_file(c):
     print("SQLite")
     dbp = OUT / "tasmac-ledger.sqlite"
     out = sqlite3.connect(dbp)
@@ -300,7 +321,8 @@ def main():
     print(f"  {dbp.stat().st_size / 1e6:.0f} MB, tables: {', '.join(keep)}")
     dbp.unlink()
 
-    # the gzipped CSVs, PDFs and posters as they are
+
+def other_files():
     for f in export.BIG.glob("*.csv.gz"):
         shutil.copy2(f, OUT / f.name)
     for src, name in PDFS.items():
@@ -309,6 +331,8 @@ def main():
     for f in sorted((ROOT / "data" / "posters").glob("*.pdf")):
         shutil.copy2(f, OUT / f"poster-{f.name}")
 
+
+def sums():
     with open(OUT / "SHA256SUMS.txt", "w") as fh:
         for f in sorted(OUT.iterdir()):
             if f.name in ("SHA256SUMS.txt", "NOTES.md"):
