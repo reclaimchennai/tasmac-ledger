@@ -94,10 +94,27 @@ def dump(c, sql, path, opener=open):
     print(f"  {path.relative_to(ROOT)}  {n:,} rows")
 
 
+def index_csv():
+    """The TASMAC price index, month by month (posters/tindex.py; 10 Sep 2012 = 100)."""
+    sys.path.insert(0, str(ROOT / "posters"))
+    import tindex
+    d = tindex.build(DB)
+    path = OUT / "prices" / "tasmac_index_monthly.csv"
+    cats = list(d["cats"])
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["month", "tasmac_index", *[f"{k.lower()}_index" for k in cats], "best_selling_quarter_rupees",
+                    "tn_cpi_general_rebased", "tn_cpi_pan_tobacco_intoxicants_rebased"])
+        for i, m in enumerate(d["months"]):
+            w.writerow([m, d["all"][i], *[d["cats"][k][i] for k in cats], d["quarter"]["price"][i], d["cpi_general"][i], d["cpi_pti"][i]])
+    print(f"  {path.relative_to(ROOT)}  {len(d['months']):,} rows")
+
+
 def main():
     c = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     for rel, sql in SMALL.items():
         dump(c, sql, OUT / rel)
+    index_csv()
     if "--small" not in sys.argv:
         for rel, sql in LARGE.items():
             dump(c, sql, BIG / rel, gzip.open)

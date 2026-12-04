@@ -30,3 +30,10 @@ x
 /*.pdf
 data/posters/
 data/tunnel-url.txt
+
+# Written by posters/render.py on every run
+data/tasmac-index.json
+
+# Python bytecode
+__pycache__/
+*.pyc

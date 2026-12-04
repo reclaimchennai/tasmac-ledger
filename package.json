@@ -25,6 +25,8 @@
     "better-sqlite3": "^13.0.3",
     "dotenv": "^17.4.2",
     "next": "^15.5.22",
+    "node-html-markdown": "^2.0.0",
+    "node-html-parser": "^6.1.13",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "server-only": "^0.0.1"

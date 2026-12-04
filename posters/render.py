@@ -1341,7 +1341,7 @@ def render(html_by_name: dict[str, str]) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", choices=list(SHEETS) + ["festival", "prices"])
+    ap.add_argument("--only", choices=list(SHEETS) + ["festival", "prices", "index"])
     ap.add_argument("--lang", choices=["en", "ta"])
     ap.add_argument("--festival", default="deepavali", help="festival sheet to draw (src/data/festivals.json id)")
     ap.add_argument("--force-festival", action="store_true", help="draw the festival sheet before its window has closed (preview)")
@@ -1368,6 +1368,15 @@ def main() -> None:
             print(f"  {a.festival}: window still open (to {F['days'][-1]['day']}), sheet not drawn")
     # Deepavali against the MRP, 2015 onwards: TASMAC's own figures, so it only changes
     # when a year is added to festivals.json; drawn every run all the same.
+    # The TASMAC price index, for the site (data/ is read at request time) and the index sheet.
+    import tindex
+    TI = tindex.build()
+    (ROOT / "data" / "tasmac-index.json").write_text(json.dumps(TI), encoding="utf-8")
+    if not a.only or a.only == "index":
+        import index_sheet
+        for lang in ("en", "ta"):
+            if not a.lang or lang == a.lang:
+                docs[f"tasmac-index_{lang}"] = index_sheet.index_sheet(TI, lang)
     if not a.only or a.only == "prices":
         import prices
         Pd = prices.load_prices()

@@ -9,6 +9,9 @@ import { perCapita } from '@/lib/population';
 import { PC_STRINGS } from '@/lib/strings-percapita';
 import { festival } from '@/lib/festival';
 import { FEST_STRINGS } from '@/lib/strings-festival';
+import { priceIndex } from '@/lib/price-index';
+import { displayName } from '@/lib/normalise';
+import { INDEX_STRINGS } from '@/lib/strings-index';
 import { Dashboard, type Poster } from '@/components/db/dashboard';
 import type { Geo } from '@/components/db/charts';
 import geoJson from '@/data/tn-districts.json';
@@ -70,6 +73,10 @@ export default async function DbPage({ searchParams }: { searchParams: Promise<{
     ? { ...fRaw, featured: { ...fRaw.featured, districts: fRaw.featured.districts.map((x) => ({ ...x, name: L('district', x.id, x.name) })) } }
     : fRaw;
 
+  // The index is statewide; only the quarter's brand name needs the reader's language.
+  const pRaw = priceIndex();
+  const pidx = pRaw ? { ...pRaw, quarter: { ...pRaw.quarter, name: displayName(L('product_line', pRaw.quarter.product_line_id, pRaw.quarter.name)) } } : null;
+
   return (
     <Dashboard
       data={data}
@@ -83,6 +90,8 @@ export default async function DbPage({ searchParams }: { searchParams: Promise<{
       PC={PC_STRINGS[lang]}
       fest={fest}
       F={FEST_STRINGS[lang]}
+      pidx={pidx}
+      I={INDEX_STRINGS[lang]}
       posters={posters(lang).map((p) => ({ ...p, title: S.posterTitles[p.kind] ?? p.title }))}
     />
   );
@@ -116,7 +125,7 @@ function posters(lang: 'en' | 'ta'): Poster[] {
   }
   // A festival sheet (<festival>-<year>) leads while it exists, then its price history; the standing four follow.
   const ORDER = ['overview', 'districts', 'brands', 'percapita'];
-  const rank = (k: string) => (/-\d{4}$/.test(k) ? 0 : k.endsWith('-prices') ? 0.5 : ORDER.indexOf(k) + 1 || 99);
+  const rank = (k: string) => (/-\d{4}$/.test(k) ? 0 : k.endsWith('-prices') ? 0.5 : k === 'tasmac-index' ? 0.6 : ORDER.indexOf(k) + 1 || 99);
   return [...by.entries()].sort(([a], [b]) => rank(a) - rank(b)).map(([kind, langs]) => ({
     kind,
     title: kind.replace(/[-_]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase()),

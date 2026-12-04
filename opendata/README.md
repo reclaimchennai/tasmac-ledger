@@ -42,12 +42,20 @@ A day runs from 11 am to 11 am the next morning, because the last report of the 
 
 ## In the releases
 
+Each release is a dated snapshot. The [latest](https://github.com/reclaimchennai/tasmac-ledger/releases/latest) has these files.
+
 | File | What it is |
 | --- | --- |
+| `tasmac-open-data-csv.zip` | Every table here as CSV, plus the two large sales tables below, with a `datapackage.json` ([Frictionless Data](https://datapackage.org)) that gives each column's type |
+| `tasmac-open-data-parquet.zip` | The same tables as Parquet, for pandas, R, DuckDB or Spark |
+| `tasmac-stock-readings-parquet.zip` | Every stock reading since 5 Aug 2026, as monthly Parquet files. One row each time a shop's count of a bottling changed, each shop's totals at every 20 minute sweep, and the sweeps |
+| `tasmac-ledger-sqlite.zip` | The SQLite database behind the site, without the raw readings (they are in the Parquet zip) |
 | `sales_by_day_district_sku.csv.gz` | Day, district and bottling, with bottles received and the number of shops |
 | `sales_by_day_shop.csv.gz` | Day and shop |
-| `tasmac.db.zst.part00` and on | The full SQLite database, every reading since 5 Aug 2026. Join the parts and unpack with `cat tasmac.db.zst.part* \| zstd -d -o tasmac.db` |
-| `pdfs/` files | The original TASMAC price lists and the population report |
-| `posters/` files | The posters as PDF |
+| `tasmac-*.pdf` | The original TASMAC price lists, and `population-projections-technical-group-2020.pdf` |
+| `poster-*.pdf` | The posters, English and Tamil |
+| `SHA256SUMS.txt` | Checksums |
 
-The database layout is in `src/lib/schema.sql`. Telegram bot users are not in the published database.
+The database layout is in `src/lib/schema.sql`. Telegram bot users are never published. Release v2026.11.10 also has the whole database of that day, raw readings included, as `tasmac.db.zst.part00`.
+
+The same data is live through the API at [api.reclaim.city/docs](https://api.reclaim.city/docs/#tasmac).

@@ -392,7 +392,7 @@ export function FestivalCards({
   );
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+export function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="db-eve">
       <div className="label">{label}</div>
@@ -524,7 +524,7 @@ function HourCurve({
 }
 
 // ── change from zero, either way ────────────────────────────────────
-function LiftBars({ rows }: { rows: { key: string; label: string; value: number; color: string }[] }) {
+export function LiftBars({ rows }: { rows: { key: string; label: string; value: number; color: string }[] }) {
   const [ref, W] = useWidth<HTMLDivElement>(520);
   const tip = useTip();
   const rowH = 26, bh = 14, valW = 52;

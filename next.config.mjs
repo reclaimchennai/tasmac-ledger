@@ -13,4 +13,12 @@ export default {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   serverExternalPackages: ['better-sqlite3'],
   experimental: { workerThreads: false },
+  // Discovery files for agents (src/app/api/well-known); Next.js has no route folder for dot-paths.
+  // Pages answer in HTML or Markdown depending on Accept (src/middleware.ts), so caches must key on it.
+  async headers() {
+    return [{ source: '/((?!_next/|api/|mcp).*)', headers: [{ key: 'Vary', value: 'Accept' }] }];
+  },
+  async rewrites() {
+    return [{ source: '/.well-known/:path*', destination: '/api/well-known/:path*' }];
+  },
 };

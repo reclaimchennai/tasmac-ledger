@@ -115,7 +115,7 @@ const en = {
   posters_k: 'Posters',
   posters: 'Print and share',
   posters_s: 'Sheets drawn from these numbers, in English and Tamil.',
-  posterTitles: { overview: 'The period in one sheet', districts: 'The 38 districts', brands: 'Brands and distilleries', percapita: 'How much that is, each', 'deepavali-2026': 'Deepavali 2026, day by day', 'deepavali-prices': 'Deepavali and the MRP, 2015 to 2025' } as Record<string, string>,
+  posterTitles: { overview: 'The period in one sheet', districts: 'The 38 districts', brands: 'Brands and distilleries', percapita: 'How much that is, each', 'deepavali-2026': 'Deepavali 2026, day by day', 'deepavali-prices': 'Deepavali and the MRP, 2015 to 2025', 'tasmac-index': 'The TASMAC price index' } as Record<string, string>,
 
   // chart vocabulary
   total: 'Total',
@@ -263,7 +263,7 @@ const ta: DbStrings = {
   posters_k: 'சுவரொட்டிகள்',
   posters: 'அச்சிட்டுப் பகிர',
   posters_s: 'இந்த எண்களிலிருந்து வரையப்பட்ட தாள்கள், தமிழிலும் ஆங்கிலத்திலும்.',
-  posterTitles: { overview: 'ஒரே தாளில் இக்காலம்', districts: '38 மாவட்டங்கள்', brands: 'பிராண்டுகளும் ஆலைகளும்', percapita: 'ஒருவருக்கு எவ்வளவு', 'deepavali-2026': 'தீபாவளி 2026, நாள்தோறும்', 'deepavali-prices': 'தீபாவளியும் விலையும், 2015 முதல் 2025' },
+  posterTitles: { overview: 'ஒரே தாளில் இக்காலம்', districts: '38 மாவட்டங்கள்', brands: 'பிராண்டுகளும் ஆலைகளும்', percapita: 'ஒருவருக்கு எவ்வளவு', 'deepavali-2026': 'தீபாவளி 2026, நாள்தோறும்', 'deepavali-prices': 'தீபாவளியும் விலையும், 2015 முதல் 2025', 'tasmac-index': 'டாஸ்மாக் விலைக் குறியீடு' },
 
   total: 'மொத்தம்',
   table: 'அட்டவணை',

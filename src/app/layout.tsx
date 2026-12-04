@@ -43,6 +43,29 @@ export const viewport: Viewport = {
   ],
 };
 
+/** schema.org Dataset, so search engines and agents can find the open data. */
+const DATASET_LD = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: 'TASMAC Ledger',
+  description:
+    "Stock, prices and sales of Tamil Nadu's state liquor retailer TASMAC. Every shop's stock read from TASMAC's public feed every 20 minutes since Aug 2026, daily sales worked out from falling stock, and every TASMAC MRP list since 2012 with a monthly price index.",
+  url: 'https://tasmac.reclaimchennai.city/',
+  sameAs: 'https://github.com/reclaimchennai/tasmac-ledger',
+  license: 'https://opensource.org/licenses/MIT',
+  isAccessibleForFree: true,
+  creator: { '@type': 'Organization', name: 'Reclaim Chennai', url: 'https://reclaimchennai.city' },
+  spatialCoverage: { '@type': 'Place', name: 'Tamil Nadu, India' },
+  temporalCoverage: '2012-09-10/..',
+  inLanguage: ['en', 'ta'],
+  keywords: ['TASMAC', 'Tamil Nadu', 'liquor', 'MRP', 'prices', 'sales', 'open data'],
+  distribution: [
+    { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: 'https://github.com/reclaimchennai/tasmac-ledger/releases/latest' },
+    { '@type': 'DataDownload', encodingFormat: 'application/vnd.apache.parquet', contentUrl: 'https://github.com/reclaimchennai/tasmac-ledger/releases/latest' },
+    { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://api.reclaim.city/tasmac/v1/openapi.json' },
+  ],
+}).replace(/</g, '\\u003c');
+
 // Set the theme before first paint so a dark-mode reader never sees a flash of paper.
 const THEME_BOOT = `(()=>{try{const t=localStorage.getItem('tasmac-theme');
 if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))
@@ -80,6 +103,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* The tile host, warmed up before the shops page asks it for anything. */}
         <link rel="preconnect" href="https://mt0.google.com" crossOrigin="" />
         <link rel="dns-prefetch" href="https://mt1.google.com" />
+        {/* For agents: every page has a Markdown twin (<path>.md), plus these discovery documents. */}
+        <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
+        <link rel="api-catalog" href="/.well-known/api-catalog" />
+        <link rel="describedby" type="text/plain" href="/llms.txt" />
+        <meta name="agent:instructions" content="Use this search API to find bottlings, brands, makers and shops across this site with keywords or a shop number, instead of crawling individual pages. Results are returned in Markdown." />
+        <meta name="agent:endpoint" content="https://tasmac.reclaimchennai.city/.well-known/search?q={query}" />
+        <meta name="agent:method" content="GET" />
+        <meta name="agent:documentation" content="https://api.reclaim.city/docs/#tasmac" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DATASET_LD }} />
       </head>
       <body className="has-tabbar">
         <Masthead labels={labels} lang={lang} />

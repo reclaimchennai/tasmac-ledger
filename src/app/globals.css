@@ -49,6 +49,8 @@
   /* Festival tracker: crimson for the festival, ink for the ordinary day it is
      held against — neither is a category hue (same crimson as the posters). */
   --fest: #ac3941;
+  /* Tamil Nadu's pan, tobacco and intoxicants index beside the TASMAC price index. */
+  --plum: #72386e;
   --fseq-1: #e59292; --fseq-2: #d47476; --fseq-3: #c2555a; --fseq-4: #ac3941;
   --fseq-5: #8e252f; --fseq-6: #6e1721; --fseq-7: #4f0913;
 
@@ -97,6 +99,7 @@
   --seq-1: #0d366b; --seq-2: #184f95; --seq-3: #1c5cab; --seq-4: #2a78d6;
   --seq-5: #5598e7; --seq-6: #86b6ef; --seq-7: #b7d3f6;
   --fest: #e0717a;
+  --plum: #c58fc0;
   --fseq-1: #8a2531; --fseq-2: #a3313d; --fseq-3: #b9424d; --fseq-4: #cc5962;
   --fseq-5: #dc757d; --fseq-6: #e99aa0; --fseq-7: #f5c3c6;
   color-scheme: dark;
@@ -1123,6 +1126,9 @@ html[lang='ta'] .stat-value { font-size: clamp(22px, 6.4vw, 36px); }
   .db-card { padding: 20px; }
 }
 .db-h3 { font-family: var(--font-display); font-weight: 400; font-size: 18px; line-height: 1.15; margin-top: 4px; }
+.db-steps { list-style: none; display: grid; gap: 12px; }
+.db-steps li { display: grid; grid-template-columns: 86px 52px 1fr; gap: 10px; align-items: baseline; border-bottom: 1px solid var(--rule-soft); padding-bottom: 10px; }
+.db-steps-v { color: var(--fest); font-variant-numeric: tabular-nums; }
 .db-fest-base { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .db-fest-future { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 4 3; }
 .db-sources summary { cursor: pointer; }

@@ -39,6 +39,31 @@ function orderBy(
   return `${col} ${d} NULLS LAST`;
 }
 
+/**
+ * Per-sweep memo. The ledger only changes when a feed sweep finishes (every 20
+ * minutes), yet the homepage's queries cost about 3 s of synchronous work, and
+ * while one runs the single Node thread answers nothing else. So the heavy
+ * list and overview queries are kept until the newest sweep's id or status
+ * moves, and never longer than five minutes. Callers must not mutate results.
+ */
+const memo = new Map<string, { key: string; at: number; v: unknown }>();
+function sweepKey(): string {
+  const r = q1<{ id: number; status: string }>('SELECT snapshot_id AS id, status FROM snapshot ORDER BY snapshot_id DESC LIMIT 1');
+  return r ? `${r.id}:${r.status}` : '0';
+}
+function perSweep<A extends unknown[], R>(name: string, f: (...a: A) => R): (...a: A) => R {
+  return (...a: A) => {
+    const k = name + JSON.stringify(a);
+    const sweep = sweepKey();
+    const hit = memo.get(k);
+    if (hit && hit.key === sweep && Date.now() - hit.at < 300_000) return hit.v as R;
+    const v = f(...a);
+    if (memo.size > 400) memo.delete(memo.keys().next().value!);
+    memo.set(k, { key: sweep, at: Date.now(), v });
+    return v;
+  };
+}
+
 // ─────────────────────────── overview ───────────────────────────
 
 export interface Totals {
@@ -71,7 +96,7 @@ export interface Totals {
 const inDistrict = (on: string, scoped: boolean) =>
   scoped ? `JOIN shop ${on}d ON ${on}d.shop_no = ${on}.shop_no AND ${on}d.district_id = ?` : '';
 
-export function totals(districtId?: number): Totals {
+function totalsUncached(districtId?: number): Totals {
   const scoped = districtId != null;
   const snap = q1<{ snapshot_id: number; started_at: string }>(
     `SELECT snapshot_id, started_at FROM snapshot WHERE status IN ('ok','partial') ORDER BY snapshot_id DESC LIMIT 1`,
@@ -115,7 +140,7 @@ export interface CategorySlice {
   skus: number;
 }
 
-export function byCategory(districtId?: number): CategorySlice[] {
+function byCategoryUncached(districtId?: number): CategorySlice[] {
   const scoped = districtId != null;
   return q<CategorySlice>(
     `SELECT lt.category,
@@ -155,7 +180,7 @@ export const DISTRICT_SORTS: Record<string, string> = {
   counted: 'reported_at',
 };
 
-export function districts(sort?: string, dir?: Dir): DistrictRow[] {
+function districtsUncached(sort?: string, dir?: Dir): DistrictRow[] {
   return q<DistrictRow>(
     `WITH latest AS (SELECT MAX(snapshot_id) AS id FROM snapshot WHERE status IN ('ok','partial'))
      SELECT d.district_id, d.name AS district,
@@ -191,7 +216,7 @@ export interface MoverRow {
   shops_stocking: number;
 }
 
-export function topMovers(limit = 25, day?: string, districtId?: number): MoverRow[] {
+function topMoversUncached(limit = 25, day?: string, districtId?: number): MoverRow[] {
   if (districtId != null) return topMoversIn(districtId, limit, day);
   return q<MoverRow>(
     `SELECT s.sku_id, COALESCE(nask.display_name, s.product_name) AS product_name,
@@ -270,7 +295,7 @@ function topMoversIn(districtId: number, limit: number, day?: string): MoverRow[
 }
 
 /** Widest-stocked SKUs — the state's real bestsellers by shelf presence. */
-export function topByPresence(limit = 25, districtId?: number): MoverRow[] {
+function topByPresenceUncached(limit = 25, districtId?: number): MoverRow[] {
   const scoped = districtId != null;
   return q<MoverRow>(
     `SELECT s.sku_id, COALESCE(nask.display_name, s.product_name) AS product_name,
@@ -319,7 +344,7 @@ export function snapshots(limit = 24): SnapshotRow[] {
  */
 export interface ValuePoint { snapshot_id: number; at: string; value_paise: number; units: number; shops: number }
 
-export function valueSeries(limit = 120, districtId?: number): ValuePoint[] {
+function valueSeriesUncached(limit = 120, districtId?: number): ValuePoint[] {
   const scoped = districtId != null;
   return q<ValuePoint>(
     `SELECT sn.snapshot_id, sn.started_at AS at,
@@ -694,7 +719,7 @@ export const SKU_SORTS: Record<string, string> = {
   name: 'f.product_name',
 };
 
-export function skuList(opts: {
+function skuListUncached(opts: {
   search?: string; category?: string; supplierId?: number; productLineId?: number;
   inStockOnly?: boolean; sort?: string; dir?: Dir; limit?: number; offset?: number;
 } = {}) {
@@ -831,7 +856,7 @@ export const BRAND_SORTS: Record<string, string> = {
   value: 'value_paise',
 };
 
-export function brandList(
+function brandListUncached(
   opts: { search?: string; category?: string; sort?: string; dir?: Dir; limit?: number; offset?: number } = {},
 ) {
   const { search, category, sort, dir, limit = 60, offset = 0 } = opts;
@@ -939,7 +964,7 @@ export const SUPPLIER_SORTS: Record<string, string> = {
   value: 'value_paise',
 };
 
-export function supplierList(opts: { search?: string; type?: string; sort?: string; dir?: Dir } = {}) {
+function supplierListUncached(opts: { search?: string; type?: string; sort?: string; dir?: Dir } = {}) {
   return q<SupplierRow>(
     `SELECT sup.supplier_id,
             COALESCE(nasu.display_name, sup.name) AS name,
@@ -1243,3 +1268,14 @@ export function search(term: string, perKind = 6): SearchHit[] {
   }
   return hits;
 }
+
+// Memoised per sweep (see perSweep above).
+export const totals = perSweep('totals', totalsUncached);
+export const byCategory = perSweep('byCategory', byCategoryUncached);
+export const topMovers = perSweep('topMovers', topMoversUncached);
+export const topByPresence = perSweep('topByPresence', topByPresenceUncached);
+export const valueSeries = perSweep('valueSeries', valueSeriesUncached);
+export const districts = perSweep('districts', districtsUncached);
+export const skuList = perSweep('skuList', skuListUncached);
+export const brandList = perSweep('brandList', brandListUncached);
+export const supplierList = perSweep('supplierList', supplierListUncached);

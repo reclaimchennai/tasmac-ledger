@@ -11,6 +11,9 @@ import { PerCapitaCards, type PerCapitaDTO } from './percapita';
 import type { PerCapitaStrings } from '@/lib/strings-percapita';
 import { FestivalCards, type FestivalDTO } from './festival';
 import type { FestivalStrings } from '@/lib/strings-festival';
+import { PriceIndexCards } from './price-index';
+import type { PriceIndexDTO } from '@/lib/price-index';
+import type { IndexStrings } from '@/lib/strings-index';
 import { CATEGORY_COLOR, compactCount, compactRupees } from '@/lib/format';
 import type { DbStrings } from '@/lib/strings-db';
 
@@ -51,7 +54,7 @@ export interface DbData {
 export interface Poster { kind: string; title: string; files: { lang: string; png?: string; pdf?: string; preview?: string }[] }
 
 export function Dashboard({
-  data, S, lang, geo, catLabels, districtOptions, priceBands, posters, pc, PC, fest, F,
+  data, S, lang, geo, catLabels, districtOptions, priceBands, posters, pc, PC, fest, F, pidx, I,
 }: {
   data: DbData;
   S: DbStrings;
@@ -65,6 +68,8 @@ export function Dashboard({
   PC: PerCapitaStrings;
   fest: FestivalDTO;
   F: FestivalStrings;
+  pidx: PriceIndexDTO | null;
+  I: IndexStrings;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -522,6 +527,9 @@ export function Dashboard({
           </Card>
 
           {fest.prominent ? null : festivalCards}
+
+          {/* Prices are statewide, so the index shows whatever the scope. */}
+          {pidx ? <PriceIndexCards data={pidx} I={I} text={text} catLabels={catLabels} /> : null}
 
           {posters.length ? (
             <section className="db-card" data-wide id="posters">
