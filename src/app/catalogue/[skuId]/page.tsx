@@ -1,13 +1,31 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { sku, skuByDistrict, skuDaily, skuPriceHistory, skuSeries, skuSiblings, skuTopShops } from '@/lib/queries';
-import { Bar, CategoryTag, Crumb, Empty, SectionHead, Stat, Trace } from '@/components/ui';
-import { WhenVisible } from '@/components/lazy';
+import { sku, skuByDistrict, skuDaily, skuPriceHistory, skuSiblings, skuTopShops } from '@/lib/queries';
+import { Bar, CategoryTag, Crumb, Empty, SectionHead, Stat } from '@/components/ui';
+import { SeriesSection } from '@/components/series-trace';
 import { compactCount, count, dayLabel, inr, size, stamp } from '@/lib/format';
 import { breakdown } from '@/lib/costs';
 import { page as i18n } from '@/lib/i18n';
+import { JsonLd, breadcrumbLd, categoryName, productLd, seo, sizeText, tidy } from '@/lib/seo';
+import { skuText } from '@/lib/seo-pages';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ skuId: string }> }): Promise<Metadata> {
+  const skuId = Number((await params).skuId);
+  const s = Number.isFinite(skuId) ? sku(skuId) : undefined;
+  if (!s) return {};
+  const { lang, t, L } = await i18n();
+  const text = skuText(s, {
+    name: L('sku', skuId, s.product_name),
+    siblings: skuSiblings(s.product_line_id),
+    districts: skuByDistrict(skuId),
+    firstPrice: skuPriceHistory(skuId)[0],
+  });
+  const m = seo({ ...text, path: `/catalogue/${skuId}` });
+  return lang === 'en' ? m : { ...m, title: { absolute: `${L('sku', skuId, s.product_name)} ${s.unit_name ?? ''} · ${t('meta.title')}` } };
+}
 
 export default async function SkuPage({ params }: { params: Promise<{ skuId: string }> }) {
   const { skuId: raw } = await params;
@@ -23,7 +41,6 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
   const daily = skuDaily(skuId, 21);
   const byDistrict = skuByDistrict(skuId);
   const topShops = skuTopShops(skuId, 12);
-  const series = skuSeries(skuId, 96);
 
   // Ranked distribution across ~38 districts: scale each bar to the leading
   // district, not the grand total. Share-of-total would pin the biggest at ~7%
@@ -33,9 +50,25 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
   const distMax = Math.max(1, ...byDistrict.map((d) => d.units));
   const today = daily[daily.length - 1];
   const name = L('sku', skuId, s.product_name);
+  const text = skuText(s, { name, siblings, districts: byDistrict, firstPrice: prices[0] });
+  const brandName = L('product_line', s.product_line_id, s.product_line);
 
   return (
     <>
+      <JsonLd
+        nodes={[
+          productLd({
+            path: `/catalogue/${skuId}`, name: tidy(name), brand: tidy(brandName), category: categoryName(s.category),
+            size: sizeText(s.unit_name) || undefined, mrp: s.mrp, inStock: s.shops_stocking > 0,
+            maker: tidy(s.supplier_name) || null, description: text.lede, sku: skuId,
+          }),
+          breadcrumbLd([
+            { name: 'Price list', path: '/catalogue' },
+            { name: tidy(brandName), path: `/brands/${s.product_line_id}` },
+            { name: `${tidy(name)} ${sizeText(s.unit_name)}`.trim() },
+          ]),
+        ]}
+      />
       <Crumb
         items={[
           { href: '/catalogue', label: t('nav.catalogue') },
@@ -69,6 +102,8 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
                 {s.supplier_city ? <span className="dim-2"> · {s.supplier_city}</span> : null}
               </p>
             ) : null}
+
+            {lang === 'en' ? <p className="t-md measure mt-3">{text.lede}</p> : null}
 
             {siblings.length > 0 && (
               <div className="mt-4">
@@ -114,14 +149,7 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
         </div>
       </section>
 
-      {series.length > 2 && (
-        <section className="section">
-          <SectionHead n="01" title={t('sku.s1')} note={t('sku.s1note', { n: series.length })} />
-          <WhenVisible minHeight={110}>
-            <Trace points={series.map((p) => p.units)} height={110} />
-          </WhenVisible>
-        </section>
-      )}
+      <SeriesSection src={`/api/series?sku=${skuId}`} n="01" title={t('sku.s1')} note={t('sku.s1note', { n: '{n}' })} />
 
       {daily.length > 0 && (
         <section className="section">

@@ -4,6 +4,16 @@ import { firstObservations } from '@/lib/event-counts';
 import { Helpline, SectionHead, Stat } from '@/components/ui';
 import { count, inr, stamp } from '@/lib/format';
 import { page as i18n, splitAt } from '@/lib/i18n';
+import { seo } from '@/lib/seo';
+import type { Metadata } from 'next';
+
+export function generateMetadata(): Metadata {
+  return seo({
+    title: 'How TASMAC Ledger works, data sources and method',
+    description: "How TASMAC Ledger reads every shop's stock from TASMAC's public feed every 20 minutes, works out daily sales from falling stock, and what the numbers can and cannot tell you. Where every MRP comes from and how the tax on a bottle splits.",
+    path: '/method',
+  });
+}
 import { costBreakdownRows } from '@/lib/queries';
 import { breakdown } from '@/lib/costs';
 

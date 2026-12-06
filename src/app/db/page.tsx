@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Metadata } from 'next';
+import { DATASET, JsonLd, seo, tidy } from '@/lib/seo';
 import { dashboard, PRICE_BANDS } from '@/lib/dashboard';
 import { readDb, DB_PATH } from '@/lib/db';
 import { page as i18n } from '@/lib/i18n';
@@ -18,10 +19,23 @@ import geoJson from '@/data/tn-districts.json';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Sales dashboard — TASMAC Ledger',
-  description: 'Daily TASMAC sales across Tamil Nadu and every district: by category, brand, distillery, bottle size, price, hour and shop, inferred from the public stock feed.',
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ d?: string }> }): Promise<Metadata> {
+  const asked = Number((await searchParams).d);
+  const d = Number.isFinite(asked) && asked > 0
+    ? (readDb().prepare('SELECT name FROM district WHERE district_id = ?').get(asked) as { name: string } | undefined)
+    : undefined;
+  return d
+    ? seo({
+        title: `TASMAC sales in ${tidy(d.name)}, daily liquor sales and per head`,
+        description: `Daily TASMAC sales in ${tidy(d.name)} district since August 2026, by drink, brand, size, price and shop, worked out from TASMAC's own stock feed. Festival days such as Deepavali included.`,
+        path: '/db', sp: { d: String(asked) }, keep: ['d'],
+      })
+    : seo({
+        title: 'TASMAC sales today, daily liquor sales in Tamil Nadu district wise',
+        description: "Daily TASMAC sales across Tamil Nadu and every district since August 2026, by drink, brand, maker, bottle size, price and hour, per head of population, Deepavali and festival days, and the TASMAC price index since 2012.",
+        path: '/db',
+      });
+}
 
 /**
  * /db — the sales dashboard. Statewide by default, one district with ?d=.
@@ -78,6 +92,8 @@ export default async function DbPage({ searchParams }: { searchParams: Promise<{
   const pidx = pRaw ? { ...pRaw, quarter: { ...pRaw.quarter, name: displayName(L('product_line', pRaw.quarter.product_line_id, pRaw.quarter.name)) } } : null;
 
   return (
+    <>
+    <JsonLd nodes={[DATASET]} />
     <Dashboard
       data={data}
       S={S}
@@ -94,6 +110,7 @@ export default async function DbPage({ searchParams }: { searchParams: Promise<{
       I={INDEX_STRINGS[lang]}
       posters={posters(lang).map((p) => ({ ...p, title: S.posterTitles[p.kind] ?? p.title }))}
     />
+    </>
   );
 }
 

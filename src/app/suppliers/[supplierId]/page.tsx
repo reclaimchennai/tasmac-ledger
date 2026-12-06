@@ -5,6 +5,10 @@ import { CategoryTag, Crumb, Empty, F, Ring, SectionHead, Stat, Trace } from '@/
 import { LazyList, LazyRows } from '@/components/lazy';
 import { categoryColor, compactCount, count, dayLabel, inr } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
+import { JsonLd, breadcrumbLd, seo, tidy } from '@/lib/seo';
+import { SITE } from '@/lib/public-api-urls';
+import { supplierText } from '@/lib/seo-pages';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +22,20 @@ const PORTFOLIO_SORTS = {
 
 type SortKey = keyof typeof PORTFOLIO_SORTS;
 interface Line { id: number; name: string; skus: number; units: number; value: number }
+
+function supplierSeo(s: NonNullable<ReturnType<typeof supplier>>) {
+  const kind = s.production_type === 'Brewery' ? 'brewery' : s.production_type === 'Distillery' ? 'distillery' : 'supplier';
+  return supplierText({ name: s.name, kind, city: s.city, lines: s.product_lines, skus: s.skus });
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ supplierId: string }> }): Promise<Metadata> {
+  const supplierId = Number((await params).supplierId);
+  const s = Number.isFinite(supplierId) ? supplier(supplierId) : undefined;
+  if (!s) return {};
+  const { lang, t, L } = await i18n();
+  const m = seo({ ...supplierSeo(s), path: `/suppliers/${supplierId}` });
+  return lang === 'en' ? m : { ...m, title: { absolute: `${L('supplier', supplierId, s.name)} · ${t('meta.title')}` } };
+}
 
 export default async function SupplierPage({
   params, searchParams,
@@ -92,6 +110,15 @@ export default async function SupplierPage({
 
   return (
     <>
+      <JsonLd
+        nodes={[
+          {
+            '@type': 'Organization', name: tidy(s.name), url: `${SITE}/suppliers/${supplierId}`,
+            ...(s.city ? { address: { '@type': 'PostalAddress', addressLocality: tidy(s.city), addressCountry: 'IN' } } : {}),
+          },
+          breadcrumbLd([{ name: 'Makers', path: '/suppliers' }, { name: tidy(s.name) }]),
+        ]}
+      />
       <Crumb items={[{ href: '/suppliers', label: t('nav.suppliers') }, { label: name }]} />
 
       <section className="pb-6">
@@ -102,6 +129,7 @@ export default async function SupplierPage({
             </div>
             <h1 className="h1" style={{ fontSize: 'clamp(26px, 6.5vw, 54px)' }}>{name}</h1>
             {address ? <p className="t-md dim measure mt-3">{address}</p> : null}
+            {lang === 'en' ? <p className="t-sm dim-2 measure mt-2">{supplierSeo(s).lede}</p> : null}
             {s.categories ? (
               <div className="row g-2 wrap mt-3">
                 {s.categories.split(',').map((c) => (

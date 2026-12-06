@@ -9,8 +9,24 @@ import { DistrictScope, DistrictSelect, ScopeFade } from '@/components/district-
 import { ago, categoryColor, compactCount, compactRupees, count, inr, longDate, size, stamp } from '@/lib/format';
 import { istStamp } from '@/lib/normalise';
 import { page as i18n } from '@/lib/i18n';
+import { DATASET, JsonLd, PUBLISHER, WEBSITE, seo, tidy } from '@/lib/seo';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ d?: string }> }): Promise<Metadata> {
+  const { lang, t } = await i18n();
+  const asked = Number((await searchParams).d);
+  const d = districtNames().find((x) => x.district_id === asked);
+  const m = d
+    ? seo({
+        title: `TASMAC stock in ${tidy(d.name)} today, live by shop and brand`,
+        description: `What TASMAC shops in ${tidy(d.name)} district hold right now, what is selling and what has run out. Read from TASMAC's feed every 20 minutes.`,
+        path: '/', sp: { d: String(d.district_id) }, keep: ['d'],
+      })
+    : seo({ title: t('meta.title'), description: t('meta.description'), path: '/' });
+  return lang === 'en' ? m : { ...m, title: { absolute: t('meta.title') }, description: t('meta.description') };
+}
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const { lang, t, L } = await i18n();
@@ -80,6 +96,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
 
   return (
     <DistrictScope>
+      <JsonLd nodes={[WEBSITE, PUBLISHER, DATASET]} />
       {/* ── opening figure ──────────────────────────────────────── */}
       <section className="pt-8 pb-6">
         <div className="lg-split">
@@ -95,6 +112,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               />
             </div>
             <h1 className="h1 rise">
+              <span className="sr-only">{lang === 'en' ? 'TASMAC Ledger, live TASMAC prices and stock. ' : 'TASMAC பேரேடு. '}</span>
               {t('home.h1a')}
               <br />
               {t('home.h1b')}

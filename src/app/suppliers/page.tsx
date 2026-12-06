@@ -5,10 +5,19 @@ import { Th, sortHref } from '@/components/sort';
 import { LazyList, LazyRows } from '@/components/lazy';
 import { compactCount, count, inr } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
+import { suppliersText } from '@/lib/seo-lists';
+import { seo } from '@/lib/seo';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
 
 const TYPES = ['Distillery', 'Brewery', 'Winery'] as const;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang, t } = await i18n();
+  const m = seo({ ...suppliersText(), path: '/suppliers' });
+  return lang === 'en' ? m : { ...m, title: { absolute: `${t('suppliers.title')} · ${t('meta.title')}` } };
+}
 
 export default async function Suppliers({
   searchParams,
@@ -34,7 +43,8 @@ export default async function Suppliers({
 
   return (
     <section className="pt-8">
-      <SectionHead title={t('suppliers.title')} note={t('suppliers.note', { n: count(rows.length) })} />
+      <SectionHead as="h1" title={t('suppliers.title')} note={t('suppliers.note', { n: count(rows.length) })} />
+      {lang === 'en' ? <p className="t-sm dim measure mb-4">{suppliersText().lede}</p> : null}
 
       <form action="/suppliers" className="row g-2 mb-3">
         <input name="q" defaultValue={search ?? ''} placeholder={t('suppliers.search')} className="field flex-1" type="search" />

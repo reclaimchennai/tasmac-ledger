@@ -5,8 +5,22 @@ import { CategoryTag, Crumb, Empty, F, SectionHead, Stat } from '@/components/ui
 import { Th, sortHref } from '@/components/sort';
 import { compactCount, count, inr, size } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
+import { JsonLd, breadcrumbLd, categoryName, productGroupLd, seo, tidy } from '@/lib/seo';
+import { brandText } from '@/lib/seo-pages';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ lineId: string }> }): Promise<Metadata> {
+  const lineId = Number((await params).lineId);
+  const b = Number.isFinite(lineId) ? brand(lineId) : undefined;
+  if (!b) return {};
+  const { lang, t, L } = await i18n();
+  const name = L('product_line', lineId, b.name);
+  const { rows } = skuList({ productLineId: lineId, sort: 'size', dir: 'asc', limit: 200 });
+  const m = seo({ ...brandText(b, { name, variants: rows }), path: `/brands/${lineId}` });
+  return lang === 'en' ? m : { ...m, title: { absolute: `${name} · ${t('meta.title')}` } };
+}
 
 export default async function BrandPage({
   params, searchParams,
@@ -29,10 +43,21 @@ export default async function BrandPage({
   const th = sortHref(`/brands/${lineId}`, {});
 
   const name = L('product_line', lineId, b.name);
+  const text = brandText(b, { name, variants });
   const cat = (c: string | null) => (c ? t(`category.${c}` as 'category.BEER') : null);
 
   return (
     <>
+      <JsonLd
+        nodes={[
+          productGroupLd({
+            path: `/brands/${lineId}`, name: tidy(name), category: categoryName(b.categories?.split(',')[0]),
+            maker: tidy(b.supplier_name) || null, description: text.lede, low: b.min_mrp, high: b.max_mrp,
+            variants: variants.map((v) => ({ path: `/catalogue/${v.sku_id}`, name: v.product_name, mrp: v.mrp, inStock: v.shops_stocking > 0 })),
+          }),
+          breadcrumbLd([{ name: 'Brands', path: '/brands' }, { name: tidy(name) }]),
+        ]}
+      />
       <Crumb items={[{ href: '/brands', label: t('nav.brands') }, { label: name }]} />
 
       <section className="pb-6">
@@ -49,6 +74,7 @@ export default async function BrandPage({
                 {b.production_type ? <span className="dim-2"> · {t(`type.${b.production_type as 'Distillery'}`)}</span> : null}
               </p>
             ) : null}
+            {lang === 'en' ? <p className="t-md measure mt-3">{text.lede}</p> : null}
             <p className="t-sm dim-2 measure mt-3">{t('brand.lede')}</p>
           </div>
 

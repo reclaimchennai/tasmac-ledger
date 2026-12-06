@@ -639,30 +639,49 @@ export function shopDaily(shopNo: number, limit = 30) {
 }
 
 export function shopActivity(shopNo: number, limit = 60) {
-  return q<{
+  type Row = {
     observed_at: string; reported_at: string | null; sku_id: number;
     product_name: string; unit_name: string | null; qty: number; prev_qty: number | null;
     delta: number | null; mrp: number | null;
-  }>(
+  };
+  // The last two days first: the (shop_no, sku_id, observed_at) index filters on time without
+  // touching the table, so only recent rows are read (~5 ms against ~0.8 s for every event the
+  // shop ever had). A shop that has gone quiet falls back to its whole history, which is short.
+  const run = (recent: boolean) => q<Row>(
     `SELECT e.observed_at, e.reported_at, e.sku_id,
             COALESCE(nask.display_name, s.product_name) AS product_name, s.unit_name,
             e.qty, e.prev_qty, e.delta, s.mrp
        FROM stock_event e JOIN sku s ON s.sku_id = e.sku_id
        ${ALIAS_SKU}
       WHERE e.shop_no = ? AND e.prev_qty IS NOT NULL
+        ${recent ? "AND e.observed_at >= datetime('now', '-2 days')" : ''}
       ORDER BY e.event_id DESC LIMIT ?`,
     shopNo, limit,
   );
+  const near = run(true);
+  return near.length >= limit ? near : run(false);
 }
 
 /** Snapshot-by-snapshot inventory trace for one shop. */
 export function shopSeries(shopNo: number, limit = 96) {
-  return q<{ at: string; reported_at: string | null; units: number; value_paise: number; sku_count: number }>(
+  type Row = { at: string; reported_at: string | null; units: number; value_paise: number; sku_count: number };
+  // Walk the primary key (snapshot_id, shop_no) over the last 400 sweeps rather than every report
+  // the shop ever filed (~1.5 s cold to ~10 ms). Same rows for any shop that reported in that window.
+  const near = q<Row>(
+    `SELECT sn.started_at AS at, r.reported_at, r.units, r.value_paise, r.sku_count
+       FROM shop_report r INDEXED BY sqlite_autoindex_shop_report_1
+       JOIN snapshot sn ON sn.snapshot_id = r.snapshot_id
+      WHERE r.shop_no = ? AND r.snapshot_id > (SELECT MAX(snapshot_id) FROM snapshot) - 400
+      ORDER BY sn.snapshot_id DESC LIMIT ?`,
+    shopNo, limit,
+  );
+  const rows = near.length >= limit ? near : q<Row>(
     `SELECT sn.started_at AS at, r.reported_at, r.units, r.value_paise, r.sku_count
        FROM shop_report r JOIN snapshot sn ON sn.snapshot_id = r.snapshot_id
       WHERE r.shop_no = ? ORDER BY sn.snapshot_id DESC LIMIT ?`,
     shopNo, limit,
-  ).reverse();
+  );
+  return rows.reverse();
 }
 
 // ─────────────────────────── catalogue ───────────────────────────
@@ -694,14 +713,25 @@ export interface SkuRow {
   value_paise: number;
 }
 
-const SKU_SELECT = `
+/**
+ * SKU rows with their live stock. `scope` narrows the stock aggregate before it
+ * is grouped (e.g. `AND sku_id = ?`). SQLite does not push the outer WHERE into
+ * the grouped subquery, so without it a single bottling's page grouped all
+ * 340k stock rows (0.8 s) to keep one; with it the index answers in ~5 ms.
+ * A scope's `?` comes before any of the outer query's parameters.
+ */
+function skuSelect(scope = '') {
+  return `
   SELECT f.*,
          COALESCE(a.shops, 0) AS shops_stocking,
          COALESCE(a.units, 0) AS units,
          COALESCE(a.units,0) * COALESCE(f.mrp,0) * 100 AS value_paise
     FROM v_sku_full f
     LEFT JOIN (SELECT sku_id, COUNT(*) AS shops, SUM(qty) AS units
-                 FROM stock_current WHERE qty > 0 GROUP BY sku_id) a ON a.sku_id = f.sku_id`;
+                 FROM stock_current WHERE qty > 0 ${scope} GROUP BY sku_id) a ON a.sku_id = f.sku_id`;
+}
+const LINE_SCOPE = 'AND sku_id IN (SELECT sku_id FROM sku WHERE product_line_id = ?)';
+const SUPPLIER_SCOPE = 'AND sku_id IN (SELECT sku_id FROM sku WHERE supplier_id = ?)';
 
 /** Column keys the catalogue ledger can be sorted on, matching its headings. */
 export const SKU_SORTS: Record<string, string> = {
@@ -745,23 +775,26 @@ function skuListUncached(opts: {
     inStockOnly ? 1 : 0,
   ];
 
-  const rows = q<SkuRow>(`${SKU_SELECT} ${where} ORDER BY ${order} LIMIT ? OFFSET ?`, ...params, limit, offset);
+  // A brand's or a maker's list only needs stock for its own bottlings.
+  const [scope, scoped] = productLineId != null ? [LINE_SCOPE, [productLineId]]
+    : supplierId != null ? [SUPPLIER_SCOPE, [supplierId]] : ['', []];
+  const rows = q<SkuRow>(`${skuSelect(scope)} ${where} ORDER BY ${order} LIMIT ? OFFSET ?`, ...scoped, ...params, limit, offset);
   const total = q1<{ n: number }>(
     `SELECT COUNT(*) AS n FROM v_sku_full f
-       LEFT JOIN (SELECT sku_id, SUM(qty) AS units FROM stock_current WHERE qty > 0 GROUP BY sku_id) a
+       LEFT JOIN (SELECT sku_id, SUM(qty) AS units FROM stock_current WHERE qty > 0 ${scope} GROUP BY sku_id) a
               ON a.sku_id = f.sku_id ${where}`,
-    ...params,
+    ...scoped, ...params,
   )!.n;
   return { rows, total };
 }
 
 export function sku(skuId: number): SkuRow | undefined {
-  return q1<SkuRow>(`${SKU_SELECT} WHERE f.sku_id = ?`, skuId);
+  return q1<SkuRow>(`${skuSelect('AND sku_id = ?')} WHERE f.sku_id = ?`, skuId, skuId);
 }
 
 /** Sibling bottlings of the same product line. */
 export function skuSiblings(productLineId: number) {
-  return q<SkuRow>(`${SKU_SELECT} WHERE f.product_line_id = ? ORDER BY f.volume_ml`, productLineId);
+  return q<SkuRow>(`${skuSelect(LINE_SCOPE)} WHERE f.product_line_id = ? ORDER BY f.volume_ml`, productLineId, productLineId);
 }
 
 /** Per-SKU current stock, with the fields the cost breakdown needs. */
@@ -812,7 +845,8 @@ export function skuTopShops(skuId: number, limit = 12) {
 export function skuSeries(skuId: number, limit = 96) {
   // Forced onto (sku_id, observed_at) and bounded to the last ~600 snapshots (~8 days): the unbounded
   // join scanned every event of the SKU (700k rows, 40 s). Same rows as before for any SKU with
-  // `limit` snapshots of activity in that window.
+  // `limit` snapshots of activity in that window. Still seconds on a cold disk for a busy bottling,
+  // so the page fetches it after load (/api/series) rather than holding the HTML for it.
   return q<{ at: string; units: number; shops: number }>(
     `SELECT sn.started_at AS at, SUM(e.qty) AS units, COUNT(*) AS shops
        FROM stock_event e INDEXED BY idx_event_sku_time
@@ -931,9 +965,9 @@ export function brand(productLineId: number): BrandRow | undefined {
        ${ALIAS_LINE}
        ${ALIAS_SUP}
        LEFT JOIN (SELECT sku_id, COUNT(*) AS shops, SUM(qty) AS units
-                    FROM stock_current WHERE qty > 0 GROUP BY sku_id) a ON a.sku_id = s.sku_id
+                    FROM stock_current WHERE qty > 0 ${LINE_SCOPE} GROUP BY sku_id) a ON a.sku_id = s.sku_id
       WHERE pl.product_line_id = ? GROUP BY pl.product_line_id`,
-    productLineId,
+    productLineId, productLineId,
   );
 }
 
@@ -1279,3 +1313,24 @@ export const districts = perSweep('districts', districtsUncached);
 export const skuList = perSweep('skuList', skuListUncached);
 export const brandList = perSweep('brandList', brandListUncached);
 export const supplierList = perSweep('supplierList', supplierListUncached);
+
+// ─────────────────────────── search snippets ───────────────────────────
+
+/** Listed bottlings, brands and price range, for titles and descriptions. Cheap (a few ms). */
+export function catalogueSummary(category?: string) {
+  return q1<{ skus: number; lines: number; min_mrp: number | null; max_mrp: number | null }>(
+    `SELECT COUNT(*) AS skus, COUNT(DISTINCT product_line_id) AS lines, MIN(mrp) AS min_mrp, MAX(mrp) AS max_mrp
+       FROM v_sku_full WHERE delisted = 0 AND mrp > 0 AND (? IS NULL OR category = ?)`,
+    category ?? null, category ?? null,
+  )!;
+}
+
+/** Cheapest listed bottlings of a family, for the type page's price list snippet. */
+export function cheapestInCategory(category: string, limit = 5) {
+  return q<{ sku_id: number; product_name: string; unit_name: string | null; mrp: number }>(
+    `SELECT sku_id, product_name, unit_name, mrp FROM v_sku_full
+      WHERE delisted = 0 AND mrp > 0 AND category = ? AND volume_ml >= 700
+      ORDER BY mrp LIMIT ?`,
+    category, limit,
+  );
+}

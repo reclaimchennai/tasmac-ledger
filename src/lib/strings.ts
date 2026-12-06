@@ -140,7 +140,7 @@ export const STRINGS = {
   'col.onShelves': { en: 'On shelves', ta: 'அலமாரிகளில்' },
 
   // ── brands ────────────────────────────────────────────────────
-  'brands.title': { en: 'Brands', ta: 'பிராண்டுகள்' },
+  'brands.title': { en: 'TASMAC brands', ta: 'டாஸ்மாக் பிராண்டுகள்' },
   'brands.note': {
     en: '{n} product lines · a brand is one name across every size it is bottled in',
     ta: '{n} தயாரிப்பு வரிசைகள் · ஒரு பிராண்ட் என்பது எல்லா அளவுகளிலும் ஒரே பெயர்',
@@ -150,11 +150,11 @@ export const STRINGS = {
   'brands.corrected': { en: 'Upstream spells this “{raw}”', ta: 'மூலத்தில் இது “{raw}” எனப் பதிவாகியுள்ளது' },
 
   // ── districts ─────────────────────────────────────────────────
-  'districts.title': { en: 'Districts', ta: 'மாவட்டங்கள்' },
+  'districts.title': { en: 'TASMAC shops by district', ta: 'மாவட்ட வாரியாக டாஸ்மாக் கடைகள்' },
   'districts.note': { en: '{n} revenue districts · {value} on the shelves', ta: '{n} வருவாய் மாவட்டங்கள் · அடுக்குகளில் {value}' },
 
   // ── suppliers ─────────────────────────────────────────────────
-  'suppliers.title': { en: 'Suppliers', ta: 'வழங்குநர்கள்' },
+  'suppliers.title': { en: 'TASMAC suppliers', ta: 'டாஸ்மாக் வழங்குநர்கள்' },
   'suppliers.note': {
     en: '{n} distilleries, breweries, wineries and importers',
     ta: '{n} சாராய ஆலைகள், பீர் ஆலைகள், ஒயின் ஆலைகள், இறக்குமதியாளர்கள்',
@@ -167,14 +167,14 @@ export const STRINGS = {
   'type.Winery': { en: 'Winery', ta: 'ஒயின் ஆலை' },
 
   // ── catalogue ─────────────────────────────────────────────────
-  'catalogue.title': { en: 'Catalogue', ta: 'பட்டியல்' },
+  'catalogue.title': { en: 'TASMAC price list', ta: 'டாஸ்மாக் விலைப் பட்டியல்' },
   'catalogue.note': { en: '{n} bottlings · price and availability', ta: '{n} பாட்டில் வகைகள் · விலையும் கிடைப்பும்' },
   'catalogue.search': { en: 'Brand or supplier…', ta: 'பிராண்ட் அல்லது வழங்குநர்…' },
   'catalogue.empty': { en: 'Nothing matches that', ta: 'அதற்குப் பொருந்துவது எதுவும் இல்லை' },
   'catalogue.inStockOnly': { en: 'In stock only', ta: 'இருப்பில் உள்ளவை மட்டும்' },
 
   // ── shops ─────────────────────────────────────────────────────
-  'shops.title': { en: 'Shops', ta: 'கடைகள்' },
+  'shops.title': { en: 'TASMAC shops', ta: 'டாஸ்மாக் கடைகள்' },
   'shops.note': { en: '{n} mapped · pan or zoom to narrow the ledger', ta: '{n} வரைபடத்தில் · நகர்த்தி அல்லது பெரிதாக்கிப் பட்டியலைக் குறுக்கு' },
   'shops.search': { en: 'Shop number, address or taluk…', ta: 'கடை எண், முகவரி அல்லது வட்டம்…' },
   'shops.emptyView': { en: 'Nothing in this view — pan out, or clear the filters', ta: 'இந்தக் காட்சியில் எதுவும் இல்லை — வெளியே நகர்த்து, அல்லது வடிகட்டிகளை நீக்கு' },
@@ -535,12 +535,12 @@ export const STRINGS = {
 
   // ── document metadata ─────────────────────────────────────────
   'meta.title': {
-    en: 'TASMAC Ledger — Tamil Nadu liquor retail, mirrored',
-    ta: 'TASMAC பேரேடு — தமிழ்நாட்டு மதுபான விற்பனை, நகலெடுக்கப்பட்டது',
+    en: 'TASMAC Ledger, live liquor prices, shops and stock in Tamil Nadu',
+    ta: 'TASMAC பேரேடு, தமிழ்நாட்டு மதுபான விலைகள், கடைகள், இருப்பு',
   },
   'meta.description': {
-    en: 'An independent mirror of the TASMAC public stock feed: every shop, every SKU, priced and tracked over time.',
-    ta: 'TASMAC பொது இருப்புத் தரவின் தனிப்பட்ட நகல்: ஒவ்வொரு கடையும், ஒவ்வொரு பொருள் வகையும், விலையிடப்பட்டு காலப்போக்கில் கண்காணிக்கப்படுகிறது.',
+    en: "TASMAC price list today, every TASMAC shop with its shop number and live stock, and daily sales by district. Read from TASMAC's own feed every 20 minutes. Free open data and API.",
+    ta: 'இன்றைய TASMAC விலைப் பட்டியல், ஒவ்வொரு கடையும் அதன் எண்ணும் நேரடி இருப்பும், மாவட்ட வாரியான தினசரி விற்பனை. TASMAC தரவிலிருந்து ஒவ்வொரு 20 நிமிடமும் படிக்கப்படுகிறது.',
   },
 
   // ── translation provenance ────────────────────────────────────

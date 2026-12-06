@@ -18,7 +18,7 @@ export function dynamicPaths(): string[] {
   const d = readDb();
   const col = (sql: string) => (d.prepare(sql).raw().all() as unknown[][]).map((r) => String(r[0]));
   return [
-    ...col("SELECT DISTINCT LOWER(category) FROM liquor_type WHERE category IS NOT NULL ORDER BY 1").map((c) => `/types/${c}`),
+    ...col("SELECT DISTINCT category FROM liquor_type WHERE category IS NOT NULL ORDER BY 1").map((c) => `/types/${c}`),
     ...col('SELECT district_id FROM district ORDER BY 1').map((i) => `/districts/${i}`),
     ...col('SELECT supplier_id FROM supplier ORDER BY 1').map((i) => `/suppliers/${i}`),
     ...col('SELECT product_line_id FROM product_line ORDER BY 1').map((i) => `/brands/${i}`),

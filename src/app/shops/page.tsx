@@ -1,6 +1,9 @@
 import { readDb } from '@/lib/db';
 import { ShopsExplorer, type ExplorerStrings, type ShopRowLite } from '@/components/shops-explorer';
 import { page as i18n } from '@/lib/i18n';
+import { shopsText } from '@/lib/seo-lists';
+import { seo } from '@/lib/seo';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +16,12 @@ export const dynamic = 'force-dynamic';
  * browser: the explorer filters and sorts on what it is given, so it should be
  * given the text that will actually be on screen.
  */
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang, t } = await i18n();
+  const m = seo({ ...shopsText(), path: '/shops' });
+  return lang === 'en' ? m : { ...m, title: { absolute: `${t('shops.title')} · ${t('meta.title')}` } };
+}
+
 export default async function Shops() {
   const d = readDb();
   const { lang, t, L } = await i18n();
@@ -73,7 +82,8 @@ export default async function Shops() {
 
   const strings: ExplorerStrings = {
     lang,
-    title: t('shops.title'),
+    title: lang === 'en' ? 'TASMAC shops near me' : t('shops.title'),
+    lede: lang === 'en' ? shopsText().lede : undefined,
     note: t('shops.note'),
     search: t('shops.search'),
     emptyView: t('shops.emptyView'),

@@ -5,10 +5,19 @@ import { CatalogueLedger } from '@/components/ledger';
 import { toCatDto } from '@/lib/list-dto';
 import { count } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
+import { catalogueMeta, catalogueText } from '@/lib/seo-lists';
+import type { Params } from '@/lib/seo';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
 
 const PAGE = 120;
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
+  const { lang, t } = await i18n();
+  const m = catalogueMeta(await searchParams);
+  return lang === 'en' ? m : { ...m, title: { absolute: `${t('catalogue.title')} · ${t('meta.title')}` } };
+}
 
 export default async function Catalogue({
   searchParams,
@@ -53,7 +62,8 @@ export default async function Catalogue({
 
   return (
     <section className="pt-8">
-      <SectionHead title={t('catalogue.title')} note={t('catalogue.note', { n: count(total) })} />
+      <SectionHead as="h1" title={lang === 'en' ? catalogueText(sp).title.split(',')[0] : t('catalogue.title')} note={t('catalogue.note', { n: count(total) })} />
+      {lang === 'en' ? <p className="t-sm dim measure mb-4">{catalogueText(sp).lede}</p> : null}
 
       <form action="/catalogue" className="row g-2 mb-3">
         <input name="q" defaultValue={search ?? ''} placeholder={t('catalogue.search')} className="field flex-1" type="search" />

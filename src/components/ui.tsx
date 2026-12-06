@@ -23,13 +23,13 @@ export function Stat({
 }
 
 export function SectionHead({
-  n, title, note, right,
-}: { n?: string; title: string; note?: ReactNode; right?: ReactNode }) {
+  n, title, note, right, as: H = 'h2',
+}: { n?: string; title: string; note?: ReactNode; right?: ReactNode; as?: 'h1' | 'h2' }) {
   return (
     <div className="row-e between g-4 rule-b pb-4 mb-4" style={{ paddingBottom: 12 }}>
       <div className="row-b g-3 min0">
         {n ? <span className="num t-xs br shrink-0">{n}</span> : null}
-        <h2 className="h2">{title}</h2>
+        <H className="h2">{title}</H>
       </div>
       {right ? <div className="shrink-0">{right}</div> : null}
       {note ? <span className="label truncate only-wide" style={{ flex: 1 }}>{note}</span> : null}

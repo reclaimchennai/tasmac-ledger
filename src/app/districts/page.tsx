@@ -5,8 +5,17 @@ import { Th, sortHref } from '@/components/sort';
 import { LazyList, LazyRows } from '@/components/lazy';
 import { compactCount, count, inr, stamp } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
+import { districtsText } from '@/lib/seo-lists';
+import { seo } from '@/lib/seo';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang, t } = await i18n();
+  const m = seo({ ...districtsText(), path: '/districts' });
+  return lang === 'en' ? m : { ...m, title: { absolute: `${t('districts.title')} · ${t('meta.title')}` } };
+}
 
 export default async function Districts({
   searchParams,
@@ -29,9 +38,11 @@ export default async function Districts({
   return (
     <section className="pt-8">
       <SectionHead
+        as="h1"
         title={t('districts.title')}
         note={t('districts.note', { n: rows.length, value: inr(tot.value_paise, { compact: true, lang }) })}
       />
+      {lang === 'en' ? <p className="t-sm dim measure mb-4">{districtsText().lede}</p> : null}
 
       <div className="only-wide wrap-x">
         <table className="ledger">

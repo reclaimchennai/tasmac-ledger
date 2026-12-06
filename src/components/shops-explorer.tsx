@@ -41,6 +41,8 @@ export interface ExplorerStrings {
      runs in the browser, where the language cookie is not being read. */
   lang: 'en' | 'ta';
   title: string;
+  /** A sentence under the heading, for readers arriving from search. */
+  lede?: string;
   note: string;
   search: string;
   emptyView: string;
@@ -222,7 +224,8 @@ export function ShopsExplorer({
   return (
     <>
       <section className="pt-6">
-        <SectionHead title={strings.title} note={strings.note.replace('{n}', count(points.length))} />
+        <SectionHead as="h1" title={strings.title} note={strings.note.replace('{n}', count(points.length))} />
+        {strings.lede ? <p className="t-sm dim measure mb-4">{strings.lede}</p> : null}
         <MapLegend classes={strings.classes} sizeKey={strings.map.sizeKey} />
         <ShopMap
           points={filteredPoints}

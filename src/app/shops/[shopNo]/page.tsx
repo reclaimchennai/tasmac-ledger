@@ -6,12 +6,26 @@ import { Th, sortHref } from '@/components/sort';
 import { LazyList, LazyRows, WhenVisible } from '@/components/lazy';
 import { categoryColor, compactCount, count, dayLabel, inr, size, stamp } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
+import { JsonLd, breadcrumbLd, liquorStoreLd, seo, tidy } from '@/lib/seo';
+import { shopText } from '@/lib/seo-pages';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
 
 /** Window the sales mix is measured over — long enough to be representative of a
  *  shop's trade, short enough to reflect what it sells now. */
 const MIX_DAYS = 30;
+
+export async function generateMetadata({ params }: { params: Promise<{ shopNo: string }> }): Promise<Metadata> {
+  const shopNo = Number((await params).shopNo);
+  const s = Number.isFinite(shopNo) ? shop(shopNo) : undefined;
+  if (!s) return {};
+  const { lang, t, L } = await i18n();
+  const taluk = L('taluk', s.taluk_id, s.taluk);
+  const district = L('district', s.district_id, s.district);
+  const m = seo({ ...shopText(s, { taluk: s.taluk ?? '', district: s.district ?? '' }), path: `/shops/${shopNo}` });
+  return lang === 'en' ? m : { ...m, title: { absolute: `#${shopNo} ${taluk}, ${district} · ${t('meta.title')}` } };
+}
 
 export default async function ShopPage({
   params, searchParams,
@@ -50,9 +64,23 @@ export default async function ShopPage({
   const taluk = L('taluk', s.taluk_id, s.taluk);
   const district = L('district', s.district_id, s.district);
   const cat = (c: string | null) => (c ? t(`category.${c}` as 'category.BEER') : null);
+  const text = shopText(s, { taluk: s.taluk ?? '', district: s.district ?? '' });
 
   return (
     <>
+      <JsonLd
+        nodes={[
+          liquorStoreLd({
+            path: `/shops/${shopNo}`, shopNo, address: s.address, taluk: s.taluk, district: s.district,
+            lat: s.latitude, lon: s.longitude, description: text.lede,
+          }),
+          breadcrumbLd([
+            { name: 'Shops', path: '/shops' },
+            ...(s.district_id ? [{ name: tidy(s.district), path: `/districts/${s.district_id}` }] : []),
+            { name: `Shop ${shopNo}` },
+          ]),
+        ]}
+      />
       <Crumb
         items={[
           { href: '/shops', label: t('nav.shops') },
@@ -70,10 +98,12 @@ export default async function ShopPage({
               {s.dm_office ? ` · ${t('shop.dm', { office: s.dm_office })}` : ''}
             </div>
             <h1 className="h1" style={{ fontSize: 'clamp(32px, 9vw, 68px)' }}>
+              <span className="sr-only">{lang === 'en' ? `TASMAC shop ${shopNo}, ` : `#${shopNo} `}</span>
               {s.taluk ? taluk : t('shop.kicker')}
               {s.district && s.district !== s.taluk ? <><br /><span className="ox">{district}</span></> : null}
             </h1>
             {s.address ? <p className="t-md dim measure mt-3">{s.address}</p> : null}
+            {lang === 'en' ? <p className="t-sm dim-2 measure mt-2">{text.rest}</p> : null}
             {mapUrl ? (
               <a href={mapUrl} target="_blank" rel="noreferrer noopener" className="chip mt-3" style={{ display: 'inline-flex' }}>
                 {t('shop.openInMaps')}

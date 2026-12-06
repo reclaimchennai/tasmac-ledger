@@ -6,10 +6,32 @@ import { Th, sortHref } from '@/components/sort';
 import { LazyList, LazyRows } from '@/components/lazy';
 import { compactCount, count, inr, stamp } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
+import { JsonLd, breadcrumbLd, itemListLd, seo, tidy } from '@/lib/seo';
+import { districtText } from '@/lib/seo-pages';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
 
 const PAGE = 120;
+
+export async function generateMetadata({ params, searchParams }: {
+  params: Promise<{ districtId: string }>; searchParams: Promise<{ p?: string }>;
+}): Promise<Metadata> {
+  const districtId = Number((await params).districtId);
+  const d = districts().find((x) => x.district_id === districtId);
+  if (!d) return {};
+  const sp = await searchParams;
+  const { lang, t, L } = await i18n();
+  const pageNo = Math.max(0, Number(sp.p ?? 0) || 0);
+  const text = districtText(d, { name: d.district });
+  // Later pages are their own pages of the shop list, so they keep `p` in the canonical.
+  const m = seo({
+    ...text,
+    title: pageNo ? `${text.title}, page ${pageNo + 1}` : text.title,
+    path: `/districts/${districtId}`, sp: pageNo ? { p: String(pageNo) } : {}, keep: ['p'],
+  });
+  return lang === 'en' ? m : { ...m, title: { absolute: `${L('district', districtId, d.district)} · ${t('meta.title')}` } };
+}
 
 export default async function DistrictPage({
   params, searchParams,
@@ -37,8 +59,18 @@ export default async function DistrictPage({
     ...(p ? { p: String(p) } : {}), ...(sort ? { s: sort } : {}), ...(dir ? { d: dir } : {}),
   })}`;
 
+  const text = districtText(d, { name: d.district });
+
   return (
     <>
+      <JsonLd
+        nodes={[
+          breadcrumbLd([{ name: 'Districts', path: '/districts' }, { name: tidy(d.district) }]),
+          itemListLd(`TASMAC shops in ${tidy(d.district)}`, rows.slice(0, 100).map((r) => ({
+            name: `TASMAC shop ${r.shop_no}${r.taluk ? `, ${tidy(r.taluk)}` : ''}`, path: `/shops/${r.shop_no}`,
+          }))),
+        ]}
+      />
       <Crumb items={[{ href: '/districts', label: t('nav.districts') }, { label: name }]} />
 
       <section className="pb-6">
@@ -53,6 +85,7 @@ export default async function DistrictPage({
                 at: stamp(d.reported_at, { lang }),
               })}
             </p>
+            {lang === 'en' ? <p className="t-sm dim-2 measure mt-2">{text.lede}</p> : null}
           </div>
           <div className="grid gc-2 rule-t rule-l mt-6">
             <div className="rule-r rule-b">

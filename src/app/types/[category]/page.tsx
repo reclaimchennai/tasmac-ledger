@@ -9,12 +9,31 @@ import { Donut, type Slice } from '@/components/donut';
 import { WhenVisible } from '@/components/lazy';
 import { categoryColor, compactCount, compactRupees, count, inr } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
+import { catalogueSummary, cheapestInCategory, districts } from '@/lib/queries';
+import { JsonLd, breadcrumbLd, categoryName, itemListLd, seo, tidy } from '@/lib/seo';
+import { typeText } from '@/lib/seo-pages';
+import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
 
 /** Top slices shown individually; the rest fold into one. Part-to-whole stops
     being readable past about six segments. */
 const SLICES = 5;
+
+function typeSeo(category: string) {
+  const sum = catalogueSummary(category);
+  const shops = districts().reduce((a, d) => a + d.shops_registered, 0);
+  return typeText(category, { lines: sum.lines, skus: sum.skus, shops, min: sum.min_mrp, cheapest: cheapestInCategory(category, 3) });
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
+  const raw = decodeURIComponent((await params).category).toLowerCase();
+  const category = categories().find((c) => c.toLowerCase() === raw);
+  if (!category) return {};
+  const { lang, t } = await i18n();
+  const m = seo({ ...typeSeo(category), path: `/types/${category}` });
+  return lang === 'en' ? m : { ...m, title: { absolute: `${t(`category.${category}` as 'category.BEER')} · ${t('meta.title')}` } };
+}
 
 export default async function LiquorType({ params }: { params: Promise<{ category: string }> }) {
   const { category: raw } = await params;
@@ -63,6 +82,12 @@ export default async function LiquorType({ params }: { params: Promise<{ categor
 
   return (
     <>
+      <JsonLd
+        nodes={[
+          breadcrumbLd([{ name: 'Price list', path: '/catalogue' }, { name: categoryName(category) }]),
+          itemListLd(`${categoryName(category)} brands at TASMAC`, brands.slice(0, 40).map((b) => ({ name: tidy(b.name), path: `/brands/${b.product_line_id}` }))),
+        ]}
+      />
       <Crumb items={[{ href: '/catalogue', label: t('nav.catalogue') }, { label: name }]} />
 
       <section className="pb-6">
@@ -73,6 +98,7 @@ export default async function LiquorType({ params }: { params: Promise<{ categor
             <p className="t-md dim measure mt-3">
               {t('type.lede', { lines: count(brands.length), skus: count(skus), shops: count(shops) })}
             </p>
+            {lang === 'en' ? <p className="t-sm dim-2 measure mt-2">{typeSeo(category).lede}</p> : null}
           </div>
 
           <div className="grid gc-2 rule-t rule-l mt-6">

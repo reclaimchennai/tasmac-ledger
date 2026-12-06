@@ -5,6 +5,7 @@ import './globals.css';
 import { Masthead, TabBar, type NavLabels } from '@/components/masthead';
 import { Helpline } from '@/components/ui';
 import { HTML_LANG, page, splitAt } from '@/lib/i18n';
+import { SITE } from '@/lib/public-api-urls';
 
 const display = Instrument_Serif({ weight: '400', subsets: ['latin'], variable: '--font-display-src', display: 'swap' });
 const sans = IBM_Plex_Sans({ weight: ['400', '500', '600'], subsets: ['latin'], variable: '--font-sans-src', display: 'swap' });
@@ -30,7 +31,14 @@ const tamil = Noto_Sans_Tamil({
  */
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await page();
-  return { title: t('meta.title'), description: t('meta.description') };
+  return {
+    metadataBase: new URL(SITE),
+    title: t('meta.title'),
+    description: t('meta.description'),
+    applicationName: 'TASMAC Ledger',
+    openGraph: { siteName: 'TASMAC Ledger', locale: 'en_IN', type: 'website' },
+    formatDetection: { telephone: false },
+  };
 }
 
 export const viewport: Viewport = {
@@ -42,29 +50,6 @@ export const viewport: Viewport = {
     { media: '(prefers-color-scheme: dark)', color: '#12100c' },
   ],
 };
-
-/** schema.org Dataset, so search engines and agents can find the open data. */
-const DATASET_LD = JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'Dataset',
-  name: 'TASMAC Ledger',
-  description:
-    "Stock, prices and sales of Tamil Nadu's state liquor retailer TASMAC. Every shop's stock read from TASMAC's public feed every 20 minutes since Aug 2026, daily sales worked out from falling stock, and every TASMAC MRP list since 2012 with a monthly price index.",
-  url: 'https://tasmac.reclaimchennai.city/',
-  sameAs: 'https://github.com/reclaimchennai/tasmac-ledger',
-  license: 'https://opensource.org/licenses/MIT',
-  isAccessibleForFree: true,
-  creator: { '@type': 'Organization', name: 'Reclaim Chennai', url: 'https://reclaimchennai.city' },
-  spatialCoverage: { '@type': 'Place', name: 'Tamil Nadu, India' },
-  temporalCoverage: '2012-09-10/..',
-  inLanguage: ['en', 'ta'],
-  keywords: ['TASMAC', 'Tamil Nadu', 'liquor', 'MRP', 'prices', 'sales', 'open data'],
-  distribution: [
-    { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: 'https://github.com/reclaimchennai/tasmac-ledger/releases/latest' },
-    { '@type': 'DataDownload', encodingFormat: 'application/vnd.apache.parquet', contentUrl: 'https://github.com/reclaimchennai/tasmac-ledger/releases/latest' },
-    { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://api.reclaim.city/tasmac/v1/openapi.json' },
-  ],
-}).replace(/</g, '\\u003c');
 
 // Set the theme before first paint so a dark-mode reader never sees a flash of paper.
 const THEME_BOOT = `(()=>{try{const t=localStorage.getItem('tasmac-theme');
@@ -111,7 +96,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="agent:endpoint" content="https://tasmac.reclaimchennai.city/.well-known/search?q={query}" />
         <meta name="agent:method" content="GET" />
         <meta name="agent:documentation" content="https://api.reclaim.city/docs/#tasmac" />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DATASET_LD }} />
       </head>
       <body className="has-tabbar">
         <Masthead labels={labels} lang={lang} />

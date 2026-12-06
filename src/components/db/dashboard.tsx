@@ -273,7 +273,7 @@ export function Dashboard({
         {/* ── hero ─────────────────────────────────────────────── */}
         <section className="db-hero">
           <div className="label br">{S.kicker} · {districtName}</div>
-          <h1 className="db-h1">{data.districtId == null ? S.title : `${S.title} — ${districtName}`}</h1>
+          <h1 className="db-h1">{data.districtId == null ? S.title : `${S.title}, ${districtName}`}</h1>
           <p className="db-lede">{sub(S.lede, { days: tradingDays, from: longDay(data.from), to: longDay(data.to) })} {S.floorNote}</p>
         </section>
 
