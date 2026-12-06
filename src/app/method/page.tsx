@@ -7,7 +7,15 @@ import { page as i18n, splitAt } from '@/lib/i18n';
 import { seo } from '@/lib/seo';
 import type { Metadata } from 'next';
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang } = await i18n();
+  if (lang === 'ta') {
+    return seo({
+      title: 'TASMAC பேரேடு எப்படி செயல்படுகிறது, தரவு மூலங்களும் முறையும்',
+      description: 'ஒவ்வொரு 20 நிமிடமும் டாஸ்மாக் பொதுத் தரவிலிருந்து ஒவ்வொரு கடையின் இருப்பும் எப்படிப் படிக்கப்படுகிறது, குறையும் இருப்பிலிருந்து தினசரி விற்பனை எப்படிக் கணக்கிடப்படுகிறது, எண்கள் என்ன சொல்லும், என்ன சொல்லாது.',
+      path: '/method', lang,
+    });
+  }
   return seo({
     title: 'How TASMAC Ledger works, data sources and method',
     description: "How TASMAC Ledger reads every shop's stock from TASMAC's public feed every 20 minutes, works out daily sales from falling stock, and what the numbers can and cannot tell you. Where every MRP comes from and how the tax on a bottle splits.",

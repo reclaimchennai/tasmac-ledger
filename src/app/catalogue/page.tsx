@@ -15,8 +15,7 @@ const PAGE = 120;
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
   const { lang, t } = await i18n();
-  const m = catalogueMeta(await searchParams);
-  return lang === 'en' ? m : { ...m, title: { absolute: `${t('catalogue.title')} · ${t('meta.title')}` } };
+  return catalogueMeta(await searchParams, lang);
 }
 
 export default async function Catalogue({
@@ -62,8 +61,8 @@ export default async function Catalogue({
 
   return (
     <section className="pt-8">
-      <SectionHead as="h1" title={lang === 'en' ? catalogueText(sp).title.split(',')[0] : t('catalogue.title')} note={t('catalogue.note', { n: count(total) })} />
-      {lang === 'en' ? <p className="t-sm dim measure mb-4">{catalogueText(sp).lede}</p> : null}
+      <SectionHead as="h1" title={catalogueText(sp, lang).h1} note={t('catalogue.note', { n: count(total) })} />
+      <p className="t-sm dim measure mb-4">{catalogueText(sp, lang).lede}</p>
 
       <form action="/catalogue" className="row g-2 mb-3">
         <input name="q" defaultValue={search ?? ''} placeholder={t('catalogue.search')} className="field flex-1" type="search" />
@@ -84,6 +83,7 @@ export default async function Catalogue({
         <Link href={qs({ stocked: inStockOnly ? '0' : undefined, p: undefined })} className="chip" data-on={inStockOnly}>
           {t('catalogue.inStockOnly')}
         </Link>
+        <Link href="/elite" className="chip">{lang === 'ta' ? 'எலைட் விலைப் பட்டியல்' : 'Elite price list'}</Link>
       </div>
 
       {rows.length === 0 ? (

@@ -1,5 +1,5 @@
 import { dashboard } from './lib/dashboard';
-import { byCategory, districts, topByPresence, topMovers, totals, valueSeries } from './lib/queries';
+import { byCategory, districts, eliteList, eliteShops, topByPresence, topMovers, totals, valueSeries } from './lib/queries';
 
 /**
  * Node-only half of src/instrumentation.ts. Keeps the /db statewide figures and
@@ -22,6 +22,8 @@ const warmHome = () => {
     topByPresence(14, undefined);
     valueSeries(80, undefined);
     districts();
+    eliteList();
+    eliteShops();
   } catch (e) {
     console.error('home warm-up failed:', e instanceof Error ? e.message : e);
   }

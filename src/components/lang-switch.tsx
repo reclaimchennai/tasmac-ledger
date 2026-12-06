@@ -1,21 +1,18 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
-import { LANGS, type Lang } from '@/lib/i18n-shared';
+import { LANGS, pathFor, type Lang } from '@/lib/i18n-shared';
 import { TamilFlag, UnionFlag } from './flags';
 
 /**
  * Language toggle.
  *
  * Two languages, so it is a toggle rather than a menu — one tap, no picker.
- * The choice is a cookie because every page here is server-rendered against the
- * database: putting the language in the URL would double every route and split
- * the shareable link for a shop between two addresses, and the pages are
- * `force-dynamic` already, so a cookie costs nothing.
+ * The choice is kept in a cookie, so links inside the site (which carry no
+ * prefix) stay in the reader's language. Every page also has a Tamil address
+ * under /ta/, rewritten by the middleware, so Tamil pages can be indexed and shared.
  */
 export function LangSwitch({ lang }: { lang: Lang }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const other = LANGS.find((l) => l.code !== lang)!;
 
@@ -27,7 +24,11 @@ export function LangSwitch({ lang }: { lang: Lang }) {
           // One year, site-wide, and SameSite=Lax so it survives an ordinary
           // link in from elsewhere.
           document.cookie = `tasmac-lang=${other.code}; path=/; max-age=31536000; samesite=lax`;
-          router.refresh();
+          // Tamil pages also have their own addresses (/ta/...), which is what
+          // search engines index; go to the other language's address, in full,
+          // so the whole document (lang attribute, masthead) is rendered again.
+          const { pathname, search, hash } = window.location;
+          window.location.assign(pathFor(pathname, other.code) + search + hash);
         })
       }
       /*

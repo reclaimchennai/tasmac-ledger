@@ -23,8 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ shopNo: s
   const { lang, t, L } = await i18n();
   const taluk = L('taluk', s.taluk_id, s.taluk);
   const district = L('district', s.district_id, s.district);
-  const m = seo({ ...shopText(s, { taluk: s.taluk ?? '', district: s.district ?? '' }), path: `/shops/${shopNo}` });
-  return lang === 'en' ? m : { ...m, title: { absolute: `#${shopNo} ${taluk}, ${district} · ${t('meta.title')}` } };
+  return seo({ ...shopText(s, lang === 'ta' ? { taluk, district, lang } : { taluk: s.taluk ?? '', district: s.district ?? '' }), path: `/shops/${shopNo}`, lang });
 }
 
 export default async function ShopPage({
@@ -64,7 +63,7 @@ export default async function ShopPage({
   const taluk = L('taluk', s.taluk_id, s.taluk);
   const district = L('district', s.district_id, s.district);
   const cat = (c: string | null) => (c ? t(`category.${c}` as 'category.BEER') : null);
-  const text = shopText(s, { taluk: s.taluk ?? '', district: s.district ?? '' });
+  const text = shopText(s, lang === 'ta' ? { taluk, district, lang } : { taluk: s.taluk ?? '', district: s.district ?? '' });
 
   return (
     <>
@@ -103,7 +102,7 @@ export default async function ShopPage({
               {s.district && s.district !== s.taluk ? <><br /><span className="ox">{district}</span></> : null}
             </h1>
             {s.address ? <p className="t-md dim measure mt-3">{s.address}</p> : null}
-            {lang === 'en' ? <p className="t-sm dim-2 measure mt-2">{text.rest}</p> : null}
+            <p className="t-sm dim-2 measure mt-2">{text.rest}</p>
             {mapUrl ? (
               <a href={mapUrl} target="_blank" rel="noreferrer noopener" className="chip mt-3" style={{ display: 'inline-flex' }}>
                 {t('shop.openInMaps')}

@@ -8,6 +8,7 @@ export const STATIC_PAGES: { path: string; title: string; about: string }[] = [
   { path: '/db', title: 'Sales dashboard', about: 'Daily sales since 10 Aug 2026 by drink and district, per head, festivals such as Deepavali, the TASMAC price index, and posters' },
   { path: '/shops', title: 'Shops', about: 'All TASMAC shops on a map and in a ledger, with stock and last report' },
   { path: '/catalogue', title: 'Catalogue', about: 'Every bottling with its MRP, maker and reach' },
+  { path: '/elite', title: 'Elite price list', about: 'The imported and premium range sold at TASMAC Elite shops, with MRP, how many Elite shops stock each bottling, and the Elite shops' },
   { path: '/brands', title: 'Brands', about: 'Brands with price range, sizes and reach' },
   { path: '/districts', title: 'Districts', about: 'The 38 districts with shops, stock and taluks' },
   { path: '/suppliers', title: 'Makers', about: 'Distilleries, breweries and importers that supply TASMAC' },

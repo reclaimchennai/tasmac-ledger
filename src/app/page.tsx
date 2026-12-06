@@ -15,17 +15,22 @@ import type { Metadata } from 'next';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ d?: string }> }): Promise<Metadata> {
-  const { lang, t } = await i18n();
+  const { lang, t, L } = await i18n();
   const asked = Number((await searchParams).d);
   const d = districtNames().find((x) => x.district_id === asked);
-  const m = d
-    ? seo({
-        title: `TASMAC stock in ${tidy(d.name)} today, live by shop and brand`,
-        description: `What TASMAC shops in ${tidy(d.name)} district hold right now, what is selling and what has run out. Read from TASMAC's feed every 20 minutes.`,
-        path: '/', sp: { d: String(d.district_id) }, keep: ['d'],
-      })
-    : seo({ title: t('meta.title'), description: t('meta.description'), path: '/' });
-  return lang === 'en' ? m : { ...m, title: { absolute: t('meta.title') }, description: t('meta.description') };
+  if (!d) return seo({ title: t('meta.title'), description: t('meta.description'), path: '/', lang });
+  const name = lang === 'ta' ? L('district', d.district_id, d.name) : tidy(d.name);
+  return seo(lang === 'ta'
+    ? {
+        title: `${name} டாஸ்மாக் இருப்பு இன்று, கடை மற்றும் பிராண்டு வாரியாக`,
+        description: `${name} மாவட்ட டாஸ்மாக் கடைகளில் இப்போது என்ன இருக்கிறது, என்ன விற்கிறது, என்ன தீர்ந்துவிட்டது. ஒவ்வொரு 20 நிமிடமும் டாஸ்மாக் தரவிலிருந்து.`,
+        path: '/', sp: { d: String(d.district_id) }, keep: ['d'], lang,
+      }
+    : {
+        title: `TASMAC stock in ${name} today, live by shop and brand`,
+        description: `What TASMAC shops in ${name} district hold right now, what is selling and what has run out. Read from TASMAC's feed every 20 minutes.`,
+        path: '/', sp: { d: String(d.district_id) }, keep: ['d'], lang,
+      });
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ d?: string }> }) {

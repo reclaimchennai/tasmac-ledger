@@ -1334,3 +1334,52 @@ export function cheapestInCategory(category: string, limit = 5) {
     category, limit,
   );
 }
+
+// ─────────────────────────── TASMAC Elite ───────────────────────────
+
+/*
+ * TASMAC Elite shops (shop_class 'elite', about 160) carry the imported (IFL)
+ * and premium (FL2) range alongside the ordinary list. "Elite price list" here
+ * means that range: every listed imported or premium bottling and its MRP, with
+ * how many Elite shops hold it right now.
+ */
+
+export interface EliteRow {
+  sku_id: number; product_name: string; unit_name: string | null; category: string | null;
+  mrp: number; product_line_id: number; product_line: string; elite_shops: number; elite_units: number;
+}
+
+function eliteListUncached(): EliteRow[] {
+  return q<EliteRow>(
+    `WITH es AS (
+        SELECT sku_id, COUNT(*) AS shops, SUM(qty) AS units FROM stock_current
+         WHERE qty > 0 AND shop_no IN (SELECT shop_no FROM shop WHERE shop_class = 'elite')
+         GROUP BY sku_id)
+     SELECT f.sku_id, f.product_name, f.unit_name, f.category, f.mrp, f.product_line_id, f.product_line,
+            COALESCE(es.shops, 0) AS elite_shops, COALESCE(es.units, 0) AS elite_units
+       FROM v_sku_full f LEFT JOIN es ON es.sku_id = f.sku_id
+      WHERE f.delisted = 0 AND f.mrp > 0 AND (f.supplier_type = 'IFL' OR f.is_premium = 1)
+      ORDER BY f.category, f.mrp, f.product_name`,
+  );
+}
+
+function eliteShopsUncached() {
+  return q<{ shop_no: number; district: string | null; district_id: number | null; taluk: string | null; taluk_id: number | null; address: string | null }>(
+    `SELECT v.shop_no, v.district, v.district_id, v.taluk, v.taluk_id, v.address
+       FROM v_shop_full v JOIN shop s ON s.shop_no = v.shop_no
+      WHERE s.shop_class = 'elite' AND s.ever_reported = 1 AND COALESCE(s.is_closed, 0) = 0
+      ORDER BY v.district, v.taluk, v.shop_no`,
+  );
+}
+
+export const eliteList = perSweep('eliteList', eliteListUncached);
+export const eliteShops = perSweep('eliteShops', eliteShopsUncached);
+
+export function eliteSummary() {
+  const rows = eliteList();
+  return {
+    skus: rows.length,
+    min_mrp: rows.reduce((m, r) => Math.min(m, r.mrp), Infinity) === Infinity ? null : rows.reduce((m, r) => Math.min(m, r.mrp), Infinity),
+    shops: eliteShops().length,
+  };
+}

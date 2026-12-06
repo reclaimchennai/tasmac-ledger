@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SITE } from './public-api-urls';
+import { pathFor, type Lang } from './i18n-shared';
 
 /**
  * Search metadata.
@@ -36,18 +37,26 @@ export function seo(o: {
   path: string;
   sp?: Params;
   keep?: string[];
+  /** The language this rendering is in; Tamil canonicals live under /ta/. */
+  lang?: Lang;
   /** Thin or near-duplicate views: keep them out of the index, still follow links. */
   noindex?: boolean;
   type?: 'website' | 'article';
 }): Metadata {
-  const url = canonicalUrl(o.path, o.sp, o.keep);
+  const lang = o.lang ?? 'en';
+  const en = canonicalUrl(o.path, o.sp, o.keep);
+  const ta = canonicalUrl(pathFor(o.path, 'ta'), o.sp, o.keep);
+  const url = lang === 'ta' ? ta : en;
   const description = clip(o.description, 300);
+  const md = (lang === 'ta' ? '/ta' : '') + (o.path === '/' ? '/index' : o.path) + '.md';
   return {
     title: { absolute: o.title },
     description,
     alternates: {
       canonical: url,
-      types: { 'text/markdown': `${SITE}${o.path === '/' ? '/index' : o.path}.md` },
+      // Each page names both language versions and English as the default (hreflang).
+      languages: { 'en-IN': en, 'ta-IN': ta, 'x-default': en },
+      types: { 'text/markdown': `${SITE}${md}` },
     },
     openGraph: {
       title: o.title,
@@ -55,7 +64,8 @@ export function seo(o: {
       url,
       siteName: SITE_NAME,
       type: o.type ?? 'website',
-      locale: 'en_IN',
+      locale: lang === 'ta' ? 'ta_IN' : 'en_IN',
+      alternateLocale: lang === 'ta' ? 'en_IN' : 'ta_IN',
     },
     twitter: { card: 'summary', title: o.title, description },
     robots: o.noindex ? { index: false, follow: true } : undefined,
@@ -90,7 +100,12 @@ export const CATEGORY_EN: Record<string, string> = {
   BEER: 'Beer', BRANDY: 'Brandy', WHISKY: 'Whisky', RUM: 'Rum', VODKA: 'Vodka',
   GIN: 'Gin', WINE: 'Wine', OTHER: 'Other liquor', TEQUILA: 'Tequila', LIQUEUR: 'Liqueur',
 };
-export function categoryName(c: string | null | undefined): string {
+export const CATEGORY_TA: Record<string, string> = {
+  BEER: 'பீர்', BRANDY: 'பிராந்தி', WHISKY: 'விஸ்கி', RUM: 'ரம்', VODKA: 'ஓட்கா',
+  GIN: 'ஜின்', WINE: 'ஒயின்', OTHER: 'மற்ற மதுபானம்',
+};
+export function categoryName(c: string | null | undefined, lang: Lang = 'en'): string {
+  if (lang === 'ta') return (c && CATEGORY_TA[c]) || 'மதுபானம்';
   if (!c) return 'Liquor';
   return CATEGORY_EN[c] ?? tidy(c);
 }

@@ -18,8 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lineId: s
   const { lang, t, L } = await i18n();
   const name = L('product_line', lineId, b.name);
   const { rows } = skuList({ productLineId: lineId, sort: 'size', dir: 'asc', limit: 200 });
-  const m = seo({ ...brandText(b, { name, variants: rows }), path: `/brands/${lineId}` });
-  return lang === 'en' ? m : { ...m, title: { absolute: `${name} · ${t('meta.title')}` } };
+  return seo({ ...brandText(b, { name: b.name, variants: rows, lang }), path: `/brands/${lineId}`, lang });
 }
 
 export default async function BrandPage({
@@ -43,7 +42,7 @@ export default async function BrandPage({
   const th = sortHref(`/brands/${lineId}`, {});
 
   const name = L('product_line', lineId, b.name);
-  const text = brandText(b, { name, variants });
+  const text = brandText(b, { name: b.name, variants, lang });
   const cat = (c: string | null) => (c ? t(`category.${c}` as 'category.BEER') : null);
 
   return (
@@ -74,7 +73,7 @@ export default async function BrandPage({
                 {b.production_type ? <span className="dim-2"> · {t(`type.${b.production_type as 'Distillery'}`)}</span> : null}
               </p>
             ) : null}
-            {lang === 'en' ? <p className="t-md measure mt-3">{text.lede}</p> : null}
+            <p className="t-md measure mt-3">{text.lede}</p>
             <p className="t-sm dim-2 measure mt-3">{t('brand.lede')}</p>
           </div>
 

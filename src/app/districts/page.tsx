@@ -12,9 +12,8 @@ import type { Metadata } from 'next';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { lang, t } = await i18n();
-  const m = seo({ ...districtsText(), path: '/districts' });
-  return lang === 'en' ? m : { ...m, title: { absolute: `${t('districts.title')} · ${t('meta.title')}` } };
+  const { lang } = await i18n();
+  return seo({ ...districtsText(lang), path: '/districts', lang });
 }
 
 export default async function Districts({
@@ -42,7 +41,7 @@ export default async function Districts({
         title={t('districts.title')}
         note={t('districts.note', { n: rows.length, value: inr(tot.value_paise, { compact: true, lang }) })}
       />
-      {lang === 'en' ? <p className="t-sm dim measure mb-4">{districtsText().lede}</p> : null}
+      <p className="t-sm dim measure mb-4">{districtsText(lang).lede}</p>
 
       <div className="only-wide wrap-x">
         <table className="ledger">

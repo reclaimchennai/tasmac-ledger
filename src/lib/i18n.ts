@@ -1,5 +1,5 @@
 import 'server-only';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { readDb } from './db';
 import { STRINGS, type StringKey } from './strings';
 import { LANG_COOKIE, isLang, type Lang } from './i18n-shared';
@@ -17,8 +17,14 @@ export { LANGS, LANG_COOKIE, HTML_LANG, isLang, type Lang } from './i18n-shared'
  * `name_i18n`, tagged with how it was produced, and read back here.
  */
 
-/** The reader's language, from their cookie. English until they choose otherwise. */
+/**
+ * The reader's language. A `/ta/...` address wins (the middleware strips the
+ * prefix and says so in `x-tasmac-lang`), so every Tamil page has its own URL
+ * that a search engine can index; otherwise the reader's cookie; otherwise English.
+ */
 export async function getLang(): Promise<Lang> {
+  const h = (await headers()).get('x-tasmac-lang') ?? undefined;
+  if (isLang(h)) return h;
   const v = (await cookies()).get(LANG_COOKIE)?.value;
   return isLang(v) ? v : 'en';
 }

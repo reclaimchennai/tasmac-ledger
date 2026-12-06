@@ -20,19 +20,18 @@ export const dynamic = 'force-dynamic';
     being readable past about six segments. */
 const SLICES = 5;
 
-function typeSeo(category: string) {
+function typeSeo(category: string, lang: 'en' | 'ta' = 'en') {
   const sum = catalogueSummary(category);
   const shops = districts().reduce((a, d) => a + d.shops_registered, 0);
-  return typeText(category, { lines: sum.lines, skus: sum.skus, shops, min: sum.min_mrp, cheapest: cheapestInCategory(category, 3) });
+  return typeText(category, { lines: sum.lines, skus: sum.skus, shops, min: sum.min_mrp, cheapest: cheapestInCategory(category, 3), lang });
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
   const raw = decodeURIComponent((await params).category).toLowerCase();
   const category = categories().find((c) => c.toLowerCase() === raw);
   if (!category) return {};
-  const { lang, t } = await i18n();
-  const m = seo({ ...typeSeo(category), path: `/types/${category}` });
-  return lang === 'en' ? m : { ...m, title: { absolute: `${t(`category.${category}` as 'category.BEER')} · ${t('meta.title')}` } };
+  const { lang } = await i18n();
+  return seo({ ...typeSeo(category, lang), path: `/types/${category}`, lang });
 }
 
 export default async function LiquorType({ params }: { params: Promise<{ category: string }> }) {
@@ -98,7 +97,7 @@ export default async function LiquorType({ params }: { params: Promise<{ categor
             <p className="t-md dim measure mt-3">
               {t('type.lede', { lines: count(brands.length), skus: count(skus), shops: count(shops) })}
             </p>
-            {lang === 'en' ? <p className="t-sm dim-2 measure mt-2">{typeSeo(category).lede}</p> : null}
+            <p className="t-sm dim-2 measure mt-2">{typeSeo(category, lang).lede}</p>
           </div>
 
           <div className="grid gc-2 rule-t rule-l mt-6">

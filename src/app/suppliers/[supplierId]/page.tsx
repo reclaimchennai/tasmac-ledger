@@ -23,9 +23,9 @@ const PORTFOLIO_SORTS = {
 type SortKey = keyof typeof PORTFOLIO_SORTS;
 interface Line { id: number; name: string; skus: number; units: number; value: number }
 
-function supplierSeo(s: NonNullable<ReturnType<typeof supplier>>) {
+function supplierSeo(s: NonNullable<ReturnType<typeof supplier>>, lang: 'en' | 'ta' = 'en') {
   const kind = s.production_type === 'Brewery' ? 'brewery' : s.production_type === 'Distillery' ? 'distillery' : 'supplier';
-  return supplierText({ name: s.name, kind, city: s.city, lines: s.product_lines, skus: s.skus });
+  return supplierText({ name: s.name, kind, city: s.city, lines: s.product_lines, skus: s.skus, lang });
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ supplierId: string }> }): Promise<Metadata> {
@@ -33,8 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ supplierI
   const s = Number.isFinite(supplierId) ? supplier(supplierId) : undefined;
   if (!s) return {};
   const { lang, t, L } = await i18n();
-  const m = seo({ ...supplierSeo(s), path: `/suppliers/${supplierId}` });
-  return lang === 'en' ? m : { ...m, title: { absolute: `${L('supplier', supplierId, s.name)} · ${t('meta.title')}` } };
+  return seo({ ...supplierSeo(s, lang), path: `/suppliers/${supplierId}`, lang });
 }
 
 export default async function SupplierPage({
@@ -129,7 +128,7 @@ export default async function SupplierPage({
             </div>
             <h1 className="h1" style={{ fontSize: 'clamp(26px, 6.5vw, 54px)' }}>{name}</h1>
             {address ? <p className="t-md dim measure mt-3">{address}</p> : null}
-            {lang === 'en' ? <p className="t-sm dim-2 measure mt-2">{supplierSeo(s).lede}</p> : null}
+            <p className="t-sm dim-2 measure mt-2">{supplierSeo(s, lang).lede}</p>
             {s.categories ? (
               <div className="row g-2 wrap mt-3">
                 {s.categories.split(',').map((c) => (

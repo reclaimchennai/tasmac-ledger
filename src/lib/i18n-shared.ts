@@ -19,5 +19,15 @@ export function isLang(v: string | undefined): v is Lang {
   return v === 'en' || v === 'ta';
 }
 
+/** Path prefix of the Tamil pages ("/ta/shops/29"); English pages have none. */
+export const TA_PREFIX = '/ta';
+
+/** The same page in the other language: "/shops/29" and "/ta/shops/29". */
+export function pathFor(path: string, lang: Lang): string {
+  const bare = path === TA_PREFIX ? '/' : path.startsWith(TA_PREFIX + '/') ? path.slice(TA_PREFIX.length) : path;
+  if (lang === 'en') return bare;
+  return bare === '/' ? TA_PREFIX : TA_PREFIX + bare;
+}
+
 /** `lang` attribute for the document, so screen readers and hyphenation follow. */
 export const HTML_LANG: Record<Lang, string> = { en: 'en', ta: 'ta' };

@@ -93,7 +93,7 @@ export function pageToMarkdown(html: string, path: string, lang: string): string
     .translate(main.innerHTML)
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  const url = SITE + (path === '/' ? '/' : path);
+  const url = SITE + (lang === 'ta' ? (path === '/' ? '/ta' : '/ta' + path) : path);
   return [
     '---',
     `title: ${yaml(title)}`,

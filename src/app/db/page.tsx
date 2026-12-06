@@ -20,10 +20,25 @@ import geoJson from '@/data/tn-districts.json';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ d?: string }> }): Promise<Metadata> {
+  const { lang, L } = await i18n();
   const asked = Number((await searchParams).d);
   const d = Number.isFinite(asked) && asked > 0
     ? (readDb().prepare('SELECT name FROM district WHERE district_id = ?').get(asked) as { name: string } | undefined)
     : undefined;
+  if (lang === 'ta') {
+    const name = d ? L('district', asked, d.name) : '';
+    return seo(d
+      ? {
+          title: `${name} டாஸ்மாக் விற்பனை, தினசரி மதுபான விற்பனை`,
+          description: `ஆகஸ்ட் 2026 முதல் ${name} மாவட்டத்தின் தினசரி டாஸ்மாக் விற்பனை, மதுவகை, பிராண்டு, அளவு, விலை, கடை வாரியாக. டாஸ்மாக் இருப்புத் தரவிலிருந்து கணக்கிடப்பட்டது.`,
+          path: '/db', sp: { d: String(asked) }, keep: ['d'], lang,
+        }
+      : {
+          title: 'டாஸ்மாக் இன்றைய விற்பனை, மாவட்ட வாரியாக தினசரி மதுபான விற்பனை',
+          description: 'ஆகஸ்ட் 2026 முதல் தமிழ்நாடு முழுவதும், ஒவ்வொரு மாவட்டத்திலும் தினசரி டாஸ்மாக் விற்பனை, மதுவகை, பிராண்டு, அளவு, விலை, நேரம் வாரியாக, தீபாவளி நாட்கள், 2012 முதல் டாஸ்மாக் விலைக் குறியீடு.',
+          path: '/db', lang,
+        });
+  }
   return d
     ? seo({
         title: `TASMAC sales in ${tidy(d.name)}, daily liquor sales and per head`,

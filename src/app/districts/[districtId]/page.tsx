@@ -23,14 +23,14 @@ export async function generateMetadata({ params, searchParams }: {
   const sp = await searchParams;
   const { lang, t, L } = await i18n();
   const pageNo = Math.max(0, Number(sp.p ?? 0) || 0);
-  const text = districtText(d, { name: d.district });
+  const text = districtText(d, { name: lang === 'ta' ? L('district', districtId, d.district) : d.district, lang });
   // Later pages are their own pages of the shop list, so they keep `p` in the canonical.
   const m = seo({
     ...text,
-    title: pageNo ? `${text.title}, page ${pageNo + 1}` : text.title,
-    path: `/districts/${districtId}`, sp: pageNo ? { p: String(pageNo) } : {}, keep: ['p'],
+    title: pageNo ? `${text.title}, ${lang === 'ta' ? 'பக்கம்' : 'page'} ${pageNo + 1}` : text.title,
+    path: `/districts/${districtId}`, sp: pageNo ? { p: String(pageNo) } : {}, keep: ['p'], lang,
   });
-  return lang === 'en' ? m : { ...m, title: { absolute: `${L('district', districtId, d.district)} · ${t('meta.title')}` } };
+  return m;
 }
 
 export default async function DistrictPage({
@@ -59,7 +59,7 @@ export default async function DistrictPage({
     ...(p ? { p: String(p) } : {}), ...(sort ? { s: sort } : {}), ...(dir ? { d: dir } : {}),
   })}`;
 
-  const text = districtText(d, { name: d.district });
+  const text = districtText(d, { name: lang === 'ta' ? name : d.district, lang });
 
   return (
     <>
@@ -85,7 +85,7 @@ export default async function DistrictPage({
                 at: stamp(d.reported_at, { lang }),
               })}
             </p>
-            {lang === 'en' ? <p className="t-sm dim-2 measure mt-2">{text.lede}</p> : null}
+            <p className="t-sm dim-2 measure mt-2">{text.lede}</p>
           </div>
           <div className="grid gc-2 rule-t rule-l mt-6">
             <div className="rule-r rule-b">

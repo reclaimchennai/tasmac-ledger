@@ -17,9 +17,8 @@ export const dynamic = 'force-dynamic';
  * given the text that will actually be on screen.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const { lang, t } = await i18n();
-  const m = seo({ ...shopsText(), path: '/shops' });
-  return lang === 'en' ? m : { ...m, title: { absolute: `${t('shops.title')} · ${t('meta.title')}` } };
+  const { lang } = await i18n();
+  return seo({ ...shopsText(lang), path: '/shops', lang });
 }
 
 export default async function Shops() {
@@ -82,8 +81,8 @@ export default async function Shops() {
 
   const strings: ExplorerStrings = {
     lang,
-    title: lang === 'en' ? 'TASMAC shops near me' : t('shops.title'),
-    lede: lang === 'en' ? shopsText().lede : undefined,
+    title: shopsText(lang).h1,
+    lede: shopsText(lang).lede,
     note: t('shops.note'),
     search: t('shops.search'),
     emptyView: t('shops.emptyView'),

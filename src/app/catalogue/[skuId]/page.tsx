@@ -18,13 +18,13 @@ export async function generateMetadata({ params }: { params: Promise<{ skuId: st
   if (!s) return {};
   const { lang, t, L } = await i18n();
   const text = skuText(s, {
-    name: L('sku', skuId, s.product_name),
+    name: s.product_name,
     siblings: skuSiblings(s.product_line_id),
     districts: skuByDistrict(skuId),
     firstPrice: skuPriceHistory(skuId)[0],
+    lang,
   });
-  const m = seo({ ...text, path: `/catalogue/${skuId}` });
-  return lang === 'en' ? m : { ...m, title: { absolute: `${L('sku', skuId, s.product_name)} ${s.unit_name ?? ''} · ${t('meta.title')}` } };
+  return seo({ ...text, path: `/catalogue/${skuId}`, lang });
 }
 
 export default async function SkuPage({ params }: { params: Promise<{ skuId: string }> }) {
@@ -50,7 +50,7 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
   const distMax = Math.max(1, ...byDistrict.map((d) => d.units));
   const today = daily[daily.length - 1];
   const name = L('sku', skuId, s.product_name);
-  const text = skuText(s, { name, siblings, districts: byDistrict, firstPrice: prices[0] });
+  const text = skuText(s, { name: s.product_name, siblings, districts: byDistrict, firstPrice: prices[0], lang, topDistrict: byDistrict[0] ? L('district', byDistrict[0].district_id, byDistrict[0].district) : undefined });
   const brandName = L('product_line', s.product_line_id, s.product_line);
 
   return (
@@ -82,7 +82,7 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
           <div>
             <div className="row g-3 wrap mb-3">
               <CategoryTag category={s.category} label={s.category ? t(`category.${s.category}` as 'category.BEER') : null} />
-              {s.is_premium ? <span className="label br">{t('sku.elite')}</span> : null}
+              {s.is_premium ? <Link href="/elite" className="label br link-ox">{t('sku.elite')}</Link> : null}
               {s.supplier_type ? <span className="label">{s.supplier_type}</span> : null}
               {s.delisted ? <span className="label br" style={{ color: 'var(--oxblood)' }}>{t('sku.delisted')}</span> : null}
               {s.registered ? <span className="label br" style={{ color: 'var(--brass, #a8842c)' }}>{t('sku.registered')}</span> : null}
@@ -103,7 +103,7 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
               </p>
             ) : null}
 
-            {lang === 'en' ? <p className="t-md measure mt-3">{text.lede}</p> : null}
+            <p className="t-md measure mt-3">{text.lede}</p>
 
             {siblings.length > 0 && (
               <div className="mt-4">

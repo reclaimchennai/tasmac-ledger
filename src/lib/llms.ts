@@ -25,7 +25,8 @@ export function llmsTxt(): string {
 > Open data on Tamil Nadu's state liquor retailer TASMAC. Stock in about 4,800 shops is read from TASMAC's public feed every 20 minutes and kept, so falling stock gives daily sales by shop, district and bottling since 10 Aug 2026. Prices are TASMAC's printed MRP, with every price list back to 2012 and a monthly TASMAC price index. English and Tamil. Built by Reclaim Chennai, MIT licence.
 ${live}
 Notes for agents
-- Every page is also Markdown. Send \`Accept: text/markdown\` or add \`.md\` to the path (${SITE}/index.md, ${SITE}/shops/1001.md). Add \`?lang=ta\` for Tamil.
+- Every page is also Markdown. Send \`Accept: text/markdown\` or add \`.md\` to the path (${SITE}/index.md, ${SITE}/shops/1001.md).
+- Every page is also in Tamil under /ta/ (${SITE}/ta/shops/1001, ${SITE}/ta/shops/1001.md).
 - Sales are worked out from falling stock, so they are a floor. A trading day runs 11 am to 11 am. Dry days have no sales.
 - Money is in rupees at MRP. 1 crore = 10 million, 1 lakh = 100,000.
 - For numbers, prefer the JSON API or the MCP server over reading pages.

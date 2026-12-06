@@ -14,9 +14,8 @@ export const dynamic = 'force-dynamic';
 const TYPES = ['Distillery', 'Brewery', 'Winery'] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { lang, t } = await i18n();
-  const m = seo({ ...suppliersText(), path: '/suppliers' });
-  return lang === 'en' ? m : { ...m, title: { absolute: `${t('suppliers.title')} · ${t('meta.title')}` } };
+  const { lang } = await i18n();
+  return seo({ ...suppliersText(lang), path: '/suppliers', lang });
 }
 
 export default async function Suppliers({
@@ -44,7 +43,7 @@ export default async function Suppliers({
   return (
     <section className="pt-8">
       <SectionHead as="h1" title={t('suppliers.title')} note={t('suppliers.note', { n: count(rows.length) })} />
-      {lang === 'en' ? <p className="t-sm dim measure mb-4">{suppliersText().lede}</p> : null}
+      <p className="t-sm dim measure mb-4">{suppliersText(lang).lede}</p>
 
       <form action="/suppliers" className="row g-2 mb-3">
         <input name="q" defaultValue={search ?? ''} placeholder={t('suppliers.search')} className="field flex-1" type="search" />
