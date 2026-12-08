@@ -413,6 +413,7 @@ export interface ShopRow {
   longitude: number | null;
   is_mall_shop: number;
   dm_office: string | null;
+  shop_class: string | null;
   units: number | null;
   value_paise: number | null;
   sku_count: number | null;

@@ -9,7 +9,7 @@ import { categoryColor, compactCount, count, dayLabel, inr, size, stamp } from '
 import { page as i18n } from '@/lib/i18n';
 import { JsonLd, breadcrumbLd, liquorStoreLd, seo, tidy } from '@/lib/seo';
 import { shopText } from '@/lib/seo-pages';
-import { upcomingDryDates } from '@/lib/dry-days';
+import { HOURS, HOURS_TEXT, upcomingDryDates } from '@/lib/dry-days';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -72,6 +72,8 @@ export default async function ShopPage({
   const near = s.latitude != null && s.longitude != null
     ? nearbyShops(s.latitude, s.longitude, 12).filter((x) => x.shop_no !== shopNo && x.shop_class !== 'closed' && x.shop_class !== 'other').slice(0, 8)
     : [];
+  // Shops shut by order get no hours; every other shop keeps the TASMAC day.
+  const trading = s.shop_class !== 'closed';
   const kmText = (m: number) => (m < 1000 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`);
 
   return (
@@ -80,7 +82,8 @@ export default async function ShopPage({
         nodes={[
           liquorStoreLd({
             path: `/shops/${shopNo}`, shopNo, address: s.address, taluk: s.taluk, district: s.district,
-            lat: s.latitude, lon: s.longitude, description: text.lede, closedOn: upcomingDryDates(),
+            lat: s.latitude, lon: s.longitude, description: text.lede,
+            ...(trading ? { hours: HOURS, closedOn: upcomingDryDates() } : {}),
           }),
           breadcrumbLd([
             { name: 'Shops', path: '/shops' },
@@ -112,6 +115,12 @@ export default async function ShopPage({
               {s.district && s.district !== s.taluk ? <><br /><span className="ox">{district}</span></> : null}
             </h1>
             {s.address ? <p className="t-md dim measure mt-3">{s.address}</p> : null}
+            {trading ? (
+              <p className="t-sm measure mt-2">
+                {lang === 'ta' ? `தினமும் ${HOURS_TEXT.ta} திறந்திருக்கும், ` : `Open every day, ${HOURS_TEXT.en}, `}
+                <Link href="/dry-days">{lang === 'ta' ? 'விடுமுறை நாட்களில் மூடப்படும்' : 'closed on dry days'}</Link>
+              </p>
+            ) : null}
             <p className="t-sm dim-2 measure mt-2">{text.rest}</p>
             <div className="row g-2 wrap mt-3">
               {mapUrl ? (

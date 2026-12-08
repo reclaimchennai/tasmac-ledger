@@ -278,6 +278,8 @@ export function liquorStoreLd(s: {
   lat: number | null; lon: number | null; description: string;
   /** Dry days ahead (YYYY-MM-DD): the shop is shut all day, which Google reads as opens = closes = 00:00. */
   closedOn?: string[];
+  /** Daily hours, when the shop trades. Left out for shops shut by order. */
+  hours?: { opens: string; closes: string };
 }) {
   return {
     '@type': 'LiquorStore',
@@ -295,6 +297,16 @@ export function liquorStoreLd(s: {
     },
     ...(s.lat && s.lon ? { geo: { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon } } : {}),
     ...(s.lat && s.lon ? { hasMap: `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}` } : {}),
+    ...(s.hours
+      ? {
+          openingHoursSpecification: {
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+            opens: s.hours.opens,
+            closes: s.hours.closes,
+          },
+        }
+      : {}),
     ...(s.closedOn?.length
       ? { specialOpeningHoursSpecification: s.closedOn.map((d) => ({ '@type': 'OpeningHoursSpecification', validFrom: d, validThrough: d, opens: '00:00', closes: '00:00' })) }
       : {}),

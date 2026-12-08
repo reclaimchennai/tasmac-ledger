@@ -30,6 +30,14 @@ export const DRY_NAMES: Record<DryKey, { en: string; ta: string }> = {
   gandhi: { en: 'Gandhi Jayanti', ta: 'காந்தி ஜெயந்தி' },
 };
 
+/**
+ * Shop hours, every day but the dry days. Our own records agree: across Tamil
+ * Nadu the first sales come in after 12:00 and the last before 22:00 (that hour
+ * is reported just after midnight).
+ */
+export const HOURS = { opens: '12:00', closes: '22:00' } as const;
+export const HOURS_TEXT = { en: '12 noon to 10 pm', ta: 'மதியம் 12 மணி முதல் இரவு 10 மணி வரை' } as const;
+
 const FIXED: { key: DryKey; md: string }[] = [
   { key: 'republic', md: '01-26' },
   { key: 'independence', md: '08-15' },
@@ -155,26 +163,37 @@ export function dryText(lang: Lang, today = istToday()) {
   const y = listYear(today);
   if (lang === 'ta') {
     const h1 = `டாஸ்மாக் விடுமுறை நாட்கள் ${y}`;
-    const lede = `தமிழ்நாட்டின் எல்லா டாஸ்மாக் கடைகளும் ஆண்டுக்கு நான்கு நாட்கள் மூடப்படுகின்றன. குடியரசு தினம் (ஜனவரி 26), சுதந்திர தினம் (ஆகஸ்ட் 15), மிலாது நபி, காந்தி ஜெயந்தி (அக்டோபர் 2). ஆகஸ்ட் 2026 முதல் டாஸ்மாக் இருப்பை நாங்கள் படிக்கிறோம், இந்த ஒவ்வொரு நாளிலும் எந்தக் கடையிலும் ஒரு பாட்டில் கூட விற்கப்படவில்லை என்பதை எங்கள் பதிவுகள் காட்டுகின்றன.`;
-    return { h1, lede, title: `${h1}, தமிழ்நாடு மதுக்கடை விடுமுறை பட்டியல்`, description: clip(lede, 300) };
+    const lede = `தமிழ்நாட்டின் டாஸ்மாக் கடைகள் தினமும் ${HOURS_TEXT.ta} திறந்திருக்கும், ஆண்டுக்கு நான்கு நாட்கள் முழுவதும் மூடப்படும். குடியரசு தினம் (ஜனவரி 26), சுதந்திர தினம் (ஆகஸ்ட் 15), மிலாது நபி, காந்தி ஜெயந்தி (அக்டோபர் 2). ஆகஸ்ட் 2026 முதல் டாஸ்மாக் இருப்பை நாங்கள் படிக்கிறோம், இந்த ஒவ்வொரு நாளிலும் எந்தக் கடையிலும் ஒரு பாட்டில் கூட விற்கப்படவில்லை என்பதை எங்கள் பதிவுகள் காட்டுகின்றன.`;
+    return { h1, lede, title: `${h1}, கடை நேரம், தமிழ்நாடு மதுக்கடை விடுமுறை பட்டியல்`, description: clip(lede, 300) };
   }
   const h1 = `TASMAC holidays ${y}`;
-  const lede = `Every TASMAC shop in Tamil Nadu closes on four days a year. These are Republic Day (26 January), Independence Day (15 August), Milad-un-Nabi and Gandhi Jayanti (2 October). We have read TASMAC's stock since August 2026, and our records show not one bottle sold in any shop on each of these days.`;
-  return { h1, lede, title: `${h1}, dry days list for Tamil Nadu`, description: clip(lede, 300) };
+  const lede = `TASMAC shops in Tamil Nadu are open every day from ${HOURS_TEXT.en}, and close all day on four days a year. These are Republic Day (26 January), Independence Day (15 August), Milad-un-Nabi and Gandhi Jayanti (2 October). We have read TASMAC's stock since August 2026, and our records show not one bottle sold in any shop on each of these days.`;
+  return { h1, lede, title: `${h1} and shop timings, Tamil Nadu dry days list`, description: clip(lede, 300) };
 }
 
-/** The answer to "is TASMAC open today", in one sentence. */
-export function openToday(lang: Lang, today = istToday()): { closed: boolean; text: string } {
+/** IST minutes past midnight. */
+function istMinutes(now: number): number {
+  const d = new Date(now + 330 * 60_000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
+/** The answer to "is TASMAC open today", with the hours and whether the shops are open right now. */
+export function openToday(lang: Lang, today = istToday(), now = Date.now()): { closed: boolean; text: string } {
   const key = dryKeyOn(today);
   const next = nextDryDay(today);
   if (key) {
     return {
       closed: true,
       text: lang === 'ta'
-        ? `இல்லை. இன்று ${name(key, lang)}, எல்லா டாஸ்மாக் கடைகளும் மூடப்பட்டுள்ளன.`
-        : `No. Today is ${name(key, lang)}, and every TASMAC shop is closed.`,
+        ? `இல்லை. இன்று ${name(key, lang)}, எல்லா டாஸ்மாக் கடைகளும் நாள் முழுவதும் மூடப்பட்டுள்ளன.`
+        : `No. Today is ${name(key, lang)}, and every TASMAC shop is closed all day.`,
     };
   }
+  const m = istMinutes(now);
+  const state = m < 12 * 60 ? 'before' : m < 22 * 60 ? 'open' : 'after';
+  const nowText = lang === 'ta'
+    ? { before: ' கடைகள் மதியம் 12 மணிக்குத் திறக்கும்.', open: ' கடைகள் இப்போது திறந்துள்ளன.', after: ' இன்றைய விற்பனை இரவு 10 மணிக்கு முடிந்தது.' }[state]
+    : { before: ' The shops open at 12 noon.', open: ' The shops are open now.', after: ' The shops closed at 10 pm tonight.' }[state];
   const tail = next
     ? lang === 'ta'
       ? ` அடுத்த விடுமுறை ${name(next.key, lang)}, ${dryDate(next.date, lang)}, இன்னும் ${next.inDays} நாட்களில்.`
@@ -183,8 +202,8 @@ export function openToday(lang: Lang, today = istToday()): { closed: boolean; te
   return {
     closed: false,
     text: lang === 'ta'
-      ? `ஆம், இன்று டாஸ்மாக் விடுமுறை நாள் அல்ல.${tail}`
-      : `Yes, today is not a TASMAC dry day.${tail}`,
+      ? `ஆம். இன்று டாஸ்மாக் கடைகள் ${HOURS_TEXT.ta} திறந்திருக்கும்.${nowText}${tail}`
+      : `Yes. TASMAC shops are open today from ${HOURS_TEXT.en}.${nowText}${tail}`,
   };
 }
 
@@ -192,7 +211,7 @@ export function dryFaq(lang: Lang, today = istToday()): { q: string; a: string }
   const { records, usual, deepavali } = dryRecords();
   const next = nextDryDay(today);
   const seen = (k: DryKey) => records.find((r) => r.key === k);
-  const out: { q: string; a: string }[] = [];
+  const out: { q: string; a: string }[] = [...hoursFaq(lang)];
   const y = listYear(today);
   const days = dryDaysOf(y);
   for (const d of days) {
@@ -235,6 +254,32 @@ export function dryFaq(lang: Lang, today = istToday()): { q: string; a: string }
   });
   out.push({ q: 'When else are TASMAC shops closed?', a: 'The government or a district collector can order shops shut for elections and local events. Those closures are announced in the news, and they show in our records as days with no sales.' });
   return out;
+}
+
+/** Opening time questions, for this page and the area and shop map FAQs. */
+export function hoursFaq(lang: Lang): { q: string; a: string }[] {
+  if (lang === 'ta') {
+    return [
+      {
+        q: 'டாஸ்மாக் கடை திறக்கும் நேரம் என்ன?',
+        a: `டாஸ்மாக் கடைகள் மதியம் 12 மணிக்குத் திறந்து இரவு 10 மணிக்கு மூடப்படும். விடுமுறை நாட்கள் தவிர ஞாயிறு உட்பட எல்லா நாட்களும் இதே நேரம். எங்கள் பதிவுகளிலும் விற்பனை மதியம் 12 மணிக்குத் தொடங்கி இரவு 10 மணிக்கு நிற்கிறது.`,
+      },
+      {
+        q: 'ஞாயிற்றுக்கிழமை டாஸ்மாக் திறந்திருக்குமா?',
+        a: `ஆம். ஞாயிறு உட்பட வாரத்தின் ஏழு நாட்களும் ${HOURS_TEXT.ta} கடைகள் திறந்திருக்கும். நான்கு விடுமுறை நாட்களில் மட்டும் மூடப்படும்.`,
+      },
+    ];
+  }
+  return [
+    {
+      q: 'What time does TASMAC open and close?',
+      a: 'TASMAC shops open at 12 noon and close at 10 pm. The hours are the same every day, Sundays included, except the dry days. Our records agree, with sales starting at 12 noon and stopping at 10 pm.',
+    },
+    {
+      q: 'Is TASMAC open on Sunday?',
+      a: `Yes. TASMAC shops are open all seven days of the week, Sundays included, from ${HOURS_TEXT.en}. They close only on the four dry days.`,
+    },
+  ];
 }
 
 /** One line for the area and shop map FAQs, pointing to the list. */

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { areaShops } from '@/lib/queries';
 import { areaBySlug, areaPath, nearestAreas, type Area } from '@/lib/areas';
 import { areaFaq, areaText, type AreaFacts } from '@/lib/area-text';
-import { closedFaqItem } from '@/lib/dry-days';
+import { closedFaqItem, hoursFaq } from '@/lib/dry-days';
 import { Crumb, Empty, F, SectionHead, Stat } from '@/components/ui';
 import { Faq } from '@/components/faq';
 import { compactCount, count, stamp } from '@/lib/format';
@@ -75,7 +75,7 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
   const shops = areaShops(a.taluk_id);
   const f = facts(a, shops, lang, L);
   const text = areaText(f, lang);
-  const faq = [...areaFaq(f, lang), closedFaqItem(lang)];
+  const faq = [...areaFaq(f, lang), hoursFaq(lang)[0], closedFaqItem(lang)];
   const near = nearestAreas(a, 8);
   const areaName = f.area;
   const districtName = f.district;

@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const UI = {
   en: {
-    kicker: 'Dry days', open: 'Is TASMAC open today?', selling: 'Shops with a sale', sellingSub: 'in the trading day from 11 am {day}',
+    kicker: 'Dry days', opens: 'Opens', closes: 'Closes', opensV: '12 noon', closesV: '10 pm', hoursSub: 'every day but the dry days', open: 'Is TASMAC open today?', selling: 'Shops with a sale', sellingSub: 'in the trading day from 11 am {day}',
     next: 'Next dry day', inDays: 'in {n} days', today: 'today', list: 'TASMAC dry days {y}', listNote: 'every shop in Tamil Nadu is closed',
     holiday: 'Holiday', date: 'Date', status: 'Status', tba: 'Date not yet announced', past: 'Past', upcoming: 'In {n} days', isToday: 'Today',
     records: 'What our records show', recordsNote: 'sales across Tamil Nadu',
@@ -29,7 +29,7 @@ const UI = {
     dashboard: 'Daily sales dashboard', shops: 'Shops near you', faq: 'Questions',
   },
   ta: {
-    kicker: 'விடுமுறை நாட்கள்', open: 'இன்று டாஸ்மாக் திறந்திருக்குமா?', selling: 'விற்பனை செய்த கடைகள்', sellingSub: '{day} காலை 11 மணி முதல்',
+    kicker: 'விடுமுறை நாட்கள்', opens: 'திறக்கும் நேரம்', closes: 'மூடும் நேரம்', opensV: 'மதியம் 12', closesV: 'இரவு 10', hoursSub: 'விடுமுறை நாட்கள் தவிர தினமும்', open: 'இன்று டாஸ்மாக் திறந்திருக்குமா?', selling: 'விற்பனை செய்த கடைகள்', sellingSub: '{day} காலை 11 மணி முதல்',
     next: 'அடுத்த விடுமுறை', inDays: 'இன்னும் {n} நாட்களில்', today: 'இன்று', list: 'டாஸ்மாக் விடுமுறை நாட்கள் {y}', listNote: 'தமிழ்நாட்டின் எல்லாக் கடைகளும் மூடப்படும்',
     holiday: 'விடுமுறை', date: 'தேதி', status: 'நிலை', tba: 'தேதி இன்னும் அறிவிக்கப்படவில்லை', past: 'முடிந்தது', upcoming: 'இன்னும் {n} நாட்களில்', isToday: 'இன்று',
     records: 'எங்கள் பதிவுகள் காட்டுவது', recordsNote: 'தமிழ்நாடு முழுவதும் விற்பனை',
@@ -105,6 +105,12 @@ export default async function DryDays() {
             </div>
             <div className="rule-b">
               <Stat label={u.selling} value={count(now.shops)} sub={fill(u.sellingSub, { day: dryDate(now.day, lang, false) })} />
+            </div>
+            <div className="rule-r rule-b">
+              <Stat label={u.opens} value={u.opensV} sub={u.hoursSub} />
+            </div>
+            <div className="rule-b">
+              <Stat label={u.closes} value={u.closesV} sub={u.hoursSub} />
             </div>
           </div>
         </div>
