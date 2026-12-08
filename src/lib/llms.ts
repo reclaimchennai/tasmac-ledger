@@ -41,7 +41,7 @@ Notes for agents
 ## Pages
 
 ${STATIC_PAGES.map((p) => `- [${p.title}](${SITE}${p.path === '/' ? '/index' : p.path}.md), ${p.about.charAt(0).toLowerCase() + p.about.slice(1)}`).join('\n')}
-- Individual pages are /catalogue/{sku_id}, /brands/{brand_id}, /shops/{shop_no}, /districts/{district_id}, /suppliers/{maker_id}, /types/{drink}. All are in the [sitemap](${SITE}/sitemap.xml)
+- Individual pages are /catalogue/{sku_id}, /brands/{brand_id}, /shops/{shop_no}, /near/{area} (for example /near/velachery), /districts/{district_id}, /suppliers/{maker_id}, /types/{drink}. All are in the [sitemap](${SITE}/sitemap.xml)
 
 ## Data
 

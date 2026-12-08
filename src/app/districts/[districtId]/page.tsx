@@ -8,6 +8,7 @@ import { compactCount, count, inr, stamp } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
 import { JsonLd, breadcrumbLd, itemListLd, seo, tidy } from '@/lib/seo';
 import { districtText } from '@/lib/seo-pages';
+import { allAreas, areaPath } from '@/lib/areas';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -60,6 +61,7 @@ export default async function DistrictPage({
   })}`;
 
   const text = districtText(d, { name: lang === 'ta' ? name : d.district, lang });
+  const areasHere = allAreas().filter((a) => a.district_id === districtId);
 
   return (
     <>
@@ -120,6 +122,19 @@ export default async function DistrictPage({
           </div>
         </div>
       </section>
+
+      {areasHere.length > 0 && (
+        <section className="section">
+          <SectionHead title={lang === 'ta' ? `${name} மாவட்டத்தில் பகுதி வாரியாக டாஸ்மாக் கடைகள்` : `TASMAC shops by area in ${tidy(d.district)}`} />
+          <div className="row g-2 wrap">
+            {areasHere.map((a) => (
+              <Link key={a.taluk_id} href={areaPath(a)} className="chip">
+                {lang === 'ta' ? L('taluk', a.taluk_id, a.taluk) : tidy(a.taluk)} · {count(a.shops)}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="section">
         <SectionHead n="01" title={t('shops.title')} note={t('district.s1note', { n: count(total) })} />

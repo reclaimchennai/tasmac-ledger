@@ -26,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       { path: `/catalogue?c=${c}`, priority: 0.7, changeFrequency: 'daily' as const },
       { path: `/brands?c=${c}`, priority: 0.7, changeFrequency: 'daily' as const },
     ]),
-    ...dynamicPaths().map((p) => ({ path: p, priority: p.startsWith('/types/') ? 0.8 : 0.5, changeFrequency: 'daily' as const })),
+    ...dynamicPaths().map((p) => ({ path: p, priority: p.startsWith('/types/') ? 0.8 : p.startsWith('/near/') ? 0.7 : 0.5, changeFrequency: 'daily' as const })),
   ];
   const url = (path: string, lang: 'en' | 'ta') => {
     const [p, q] = path.split('?');

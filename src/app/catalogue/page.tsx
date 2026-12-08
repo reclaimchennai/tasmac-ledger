@@ -1,12 +1,14 @@
 import Link from 'next/link';
-import { categories, skuList, type Dir } from '@/lib/queries';
+import { catalogueSummary, categories, skuList, type Dir } from '@/lib/queries';
 import { Empty, SectionHead } from '@/components/ui';
 import { CatalogueLedger } from '@/components/ledger';
 import { toCatDto } from '@/lib/list-dto';
 import { count } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
 import { catalogueMeta, catalogueText } from '@/lib/seo-lists';
-import type { Params } from '@/lib/seo';
+import { JsonLd, faqLd, rupees, type Params } from '@/lib/seo';
+import { Faq } from '@/components/faq';
+import { priceFaq } from '@/lib/area-text';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -58,8 +60,13 @@ export default async function Catalogue({
   if (dir) fp.set('d', dir);
   if (!inStockOnly) fp.set('stocked', '0');
   const sortParams = { q: search, c: category, stocked: inStockOnly ? undefined : '0' };
+  // Questions only on the main list, the canonical price list page, not on every filter of it.
+  const sum = !search && !category && !pageNo ? catalogueSummary() : null;
+  const faq = sum ? priceFaq({ skus: sum.skus, brands: sum.lines, min: rupees(sum.min_mrp) }, lang) : [];
 
   return (
+    <>
+    {faq.length ? <JsonLd nodes={[faqLd('/catalogue', faq)]} /> : null}
     <section className="pt-8">
       <SectionHead as="h1" title={catalogueText(sp, lang).h1} note={t('catalogue.note', { n: count(total) })} />
       <p className="t-sm dim measure mb-4">{catalogueText(sp, lang).lede}</p>
@@ -116,5 +123,7 @@ export default async function Catalogue({
         </noscript>
       ) : null}
     </section>
+    <Faq title={lang === 'ta' ? 'கேள்விகள்' : 'Questions'} items={faq} />
+    </>
   );
 }

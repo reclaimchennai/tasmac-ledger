@@ -108,7 +108,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 }
 
 async function Footer() {
-  const { t } = await page();
+  const { lang, t } = await page();
   const [alertBefore, alertAfter] = splitAt(t('footer.alertText'), 'phone');
   return (
     <footer className="container pb-8">
@@ -127,6 +127,10 @@ async function Footer() {
           <Link href="/method" className="link-ox t-sm mt-2" style={{ display: 'inline-block' }}>
             {t('footer.howBuilt')}
           </Link>
+          <div className="t-sm mt-2 row g-3 wrap">
+            <Link href="/near" className="link-ox">{lang === 'ta' ? 'பகுதி வாரியாக கடைகள்' : 'Shops by area'}</Link>
+            <Link href="/elite" className="link-ox">{lang === 'ta' ? 'எலைட் விலைப் பட்டியல்' : 'Elite price list'}</Link>
+          </div>
         </div>
         <div>
           <div className="label mb-2">{t('footer.alert')}</div>

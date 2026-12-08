@@ -22,8 +22,8 @@ HOST = "tasmac.reclaimchennai.city"
 ENDPOINT = "https://api.indexnow.org/indexnow"
 BATCH = 10_000  # the protocol's limit per request
 
-# Pages whose numbers move every day: the lists, the drink pages, the dashboard.
-DAILY = re.compile(r"^/(ta/?)?($|db|shops$|catalogue($|\?c=)|brands($|\?c=)|types/|districts$|elite$|suppliers$)")
+# Pages whose numbers move every day: the lists, the area pages, the drink pages, the dashboard.
+DAILY = re.compile(r"^/(ta/?)?($|db|shops$|near($|/)|catalogue($|\?c=)|brands($|\?c=)|types/|districts$|elite$|suppliers$)")
 
 
 def key() -> str:

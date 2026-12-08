@@ -35,7 +35,8 @@ ${API_BASE} (OpenAPI at ${API_BASE}/openapi.json). Both are read-only JSON.
 1. Turn a name into an id with \`GET ${API_BASE}/search?q=old%20monk\`.
 2. Get detail: \`/products/{sku_id}\` (price history, sales, stock by district),
    \`/brands/{brand_id}\`, \`/shops/{shop_no}\` (stock now), \`/districts\`.
-3. Shops near a point: \`/shops?lat=13.06&lon=80.25\`.
+3. Shops near a point: \`/shops?lat=13.06&lon=80.25\`. On the site, every area (taluk) has a page
+   of its shops and their stock, such as ${SITE}/near/velachery (index at ${SITE}/near).
 4. Sales: \`/sales/daily?from=2026-11-06&to=2026-11-08\`, \`/sales/districts?day=2026-11-07\`,
    \`/sales/top-products\`.
 5. Price index: \`/prices/index\` (10 Sep 2012 = 100, with Tamil Nadu CPI).

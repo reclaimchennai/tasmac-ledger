@@ -6,7 +6,7 @@ import { SeriesSection } from '@/components/series-trace';
 import { compactCount, count, dayLabel, inr, size, stamp } from '@/lib/format';
 import { breakdown } from '@/lib/costs';
 import { page as i18n } from '@/lib/i18n';
-import { JsonLd, breadcrumbLd, categoryName, productLd, seo, sizeText, tidy } from '@/lib/seo';
+import { JsonLd, breadcrumbLd, categoryName, productLd, seo, sizeText, skuImage, tidy } from '@/lib/seo';
 import { skuText } from '@/lib/seo-pages';
 import type { Metadata } from 'next';
 
@@ -24,7 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ skuId: st
     firstPrice: skuPriceHistory(skuId)[0],
     lang,
   });
-  return seo({ ...text, path: `/catalogue/${skuId}`, lang });
+  const full = `${tidy(s.product_name)} ${sizeText(s.unit_name)}`.trim();
+  return seo({ ...text, path: `/catalogue/${skuId}`, lang, image: { url: skuImage(skuId), alt: `${full}, TASMAC MRP` } });
 }
 
 export default async function SkuPage({ params }: { params: Promise<{ skuId: string }> }) {
@@ -51,21 +52,22 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
   const today = daily[daily.length - 1];
   const name = L('sku', skuId, s.product_name);
   const text = skuText(s, { name: s.product_name, siblings, districts: byDistrict, firstPrice: prices[0], lang, topDistrict: byDistrict[0] ? L('district', byDistrict[0].district_id, byDistrict[0].district) : undefined });
-  const brandName = L('product_line', s.product_line_id, s.product_line);
 
   return (
     <>
       <JsonLd
         nodes={[
+          // Structured data names stay in English on the Tamil pages too: people search
+          // with the English brand names, and the Tamil transliterations read poorly.
           productLd({
-            path: `/catalogue/${skuId}`, name: tidy(name), brand: tidy(brandName), category: categoryName(s.category),
+            path: `/catalogue/${skuId}`, name: tidy(s.product_name), brand: tidy(s.product_line), category: categoryName(s.category),
             size: sizeText(s.unit_name) || undefined, mrp: s.mrp, inStock: s.shops_stocking > 0,
-            maker: tidy(s.supplier_name) || null, description: text.lede, sku: skuId,
+            maker: tidy(s.supplier_name) || null, description: text.lede, sku: skuId, image: skuImage(skuId),
           }),
           breadcrumbLd([
             { name: 'Price list', path: '/catalogue' },
-            { name: tidy(brandName), path: `/brands/${s.product_line_id}` },
-            { name: `${tidy(name)} ${sizeText(s.unit_name)}`.trim() },
+            { name: tidy(s.product_line), path: `/brands/${s.product_line_id}` },
+            { name: `${tidy(s.product_name)} ${sizeText(s.unit_name)}`.trim() },
           ]),
         ]}
       />

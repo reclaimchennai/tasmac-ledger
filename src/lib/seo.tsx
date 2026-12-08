@@ -42,6 +42,8 @@ export function seo(o: {
   /** Thin or near-duplicate views: keep them out of the index, still follow links. */
   noindex?: boolean;
   type?: 'website' | 'article';
+  /** A share card for this page (Open Graph and X), 1200 by 630. */
+  image?: { url: string; alt: string };
 }): Metadata {
   const lang = o.lang ?? 'en';
   const en = canonicalUrl(o.path, o.sp, o.keep);
@@ -66,8 +68,11 @@ export function seo(o: {
       type: o.type ?? 'website',
       locale: lang === 'ta' ? 'ta_IN' : 'en_IN',
       alternateLocale: lang === 'ta' ? 'en_IN' : 'ta_IN',
+      ...(o.image ? { images: [{ url: o.image.url, width: 1200, height: 630, alt: o.image.alt, type: 'image/png' }] } : {}),
     },
-    twitter: { card: 'summary', title: o.title, description },
+    twitter: o.image
+      ? { card: 'summary_large_image', title: o.title, description, images: [o.image.url] }
+      : { card: 'summary', title: o.title, description },
     robots: o.noindex ? { index: false, follow: true } : undefined,
   };
 }
@@ -89,6 +94,12 @@ export function tidy(s: string | null | undefined): string {
   if (!s) return '';
   if (s !== s.toUpperCase()) return s.trim();
   return s.toLowerCase().replace(/(^|[\s(/&-])([a-z])/g, (_, a, b) => a + b.toUpperCase()).trim();
+}
+
+/** An address from the feed, on one line and without colons ("No:93/9" becomes "No.93/9"), for search text. */
+export function plainAddress(a: string | null | undefined): string {
+  if (!a) return '';
+  return tidy(a.replace(/\s+/g, ' ')).replace(/\b(No|Door No|S\.?No)\s*:\s*/gi, '$1.').replace(/\s*:\s*/g, ' ').replace(/[\s.,]+$/, '');
 }
 
 /** A size label that never prints the em dash `size()` uses for unknown. */
@@ -176,9 +187,31 @@ export function breadcrumbLd(items: { name: string; path?: string }[]) {
   };
 }
 
+/**
+ * Share cards drawn per bottling and per brand (src/app/og), also used as the
+ * Product image. The URL carries no date, so search engines keep one image per
+ * product; the route itself is cached for a few hours.
+ */
+export const skuImage = (skuId: number) => `${SITE}/og/sku/${skuId}.png`;
+export const brandImage = (lineId: number) => `${SITE}/og/brand/${lineId}.png`;
+
+/**
+ * TASMAC sells only over the counter in its own shops and never ships, so the
+ * offer says exactly that (schema.org `doesNotShip`), within India. There is no
+ * return policy here: TASMAC publishes none that we can cite, and Google's
+ * `hasMerchantReturnPolicy` is a recommendation, not a requirement, so it is
+ * left out rather than guessed. Ratings and reviews are left out for the same
+ * reason; this is open data, not a shop.
+ */
+const NO_SHIPPING = {
+  '@type': 'OfferShippingDetails',
+  doesNotShip: true,
+  shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+};
+
 export function productLd(p: {
   path: string; name: string; brand: string; category: string; size?: string;
-  mrp: number | null; inStock: boolean; maker?: string | null; description: string; sku: number;
+  mrp: number | null; inStock: boolean; maker?: string | null; description: string; sku: number; image: string;
 }) {
   return {
     '@type': 'Product',
@@ -186,6 +219,7 @@ export function productLd(p: {
     name: p.size ? `${p.name} ${p.size}` : p.name,
     description: p.description,
     sku: String(p.sku),
+    image: p.image,
     brand: { '@type': 'Brand', name: p.brand },
     category: p.category,
     ...(p.size ? { size: p.size } : {}),
@@ -198,9 +232,11 @@ export function productLd(p: {
             price: p.mrp,
             priceCurrency: 'INR',
             availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            itemCondition: 'https://schema.org/NewCondition',
             url: SITE + p.path,
             seller: TASMAC_ORG,
             areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+            shippingDetails: NO_SHIPPING,
           },
         }
       : {}),
@@ -208,7 +244,7 @@ export function productLd(p: {
 }
 
 export function productGroupLd(p: {
-  path: string; name: string; category: string; maker?: string | null; description: string;
+  path: string; name: string; category: string; maker?: string | null; description: string; image: string;
   low: number | null; high: number | null; variants: { path: string; name: string; size?: string; mrp: number | null; inStock: boolean }[];
 }) {
   return {
@@ -216,6 +252,7 @@ export function productGroupLd(p: {
     '@id': `${SITE}${p.path}#product`,
     name: p.name,
     description: p.description,
+    image: p.image,
     brand: { '@type': 'Brand', name: p.name },
     category: p.category,
     ...(p.maker ? { manufacturer: { '@type': 'Organization', name: p.maker } } : {}),
@@ -265,6 +302,19 @@ export function itemListLd(name: string, items: { name: string; path: string }[]
     name,
     numberOfItems: items.length,
     itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, url: SITE + it.path })),
+  };
+}
+
+/** Questions and answers shown on the page, as schema.org FAQPage. */
+export function faqLd(path: string, items: { q: string; a: string }[]) {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${SITE}${path}#faq`,
+    mainEntity: items.map((it) => ({
+      '@type': 'Question',
+      name: it.q,
+      acceptedAnswer: { '@type': 'Answer', text: it.a },
+    })),
   };
 }
 

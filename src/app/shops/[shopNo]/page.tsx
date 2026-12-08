@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { shop, shopActivity, shopDaily, shopSalesByCategory, shopSeries, shopStock, type Dir } from '@/lib/queries';
+import { nearbyShops, shop, shopActivity, shopDaily, shopSalesByCategory, shopSeries, shopStock, type Dir } from '@/lib/queries';
+import { areaByTaluk, areaPath } from '@/lib/areas';
 import { Bar, CategoryTag, Crumb, Delta, Empty, F, Ring, SectionHead, Stat, Trace } from '@/components/ui';
 import { Th, sortHref } from '@/components/sort';
 import { LazyList, LazyRows, WhenVisible } from '@/components/lazy';
@@ -64,6 +65,13 @@ export default async function ShopPage({
   const district = L('district', s.district_id, s.district);
   const cat = (c: string | null) => (c ? t(`category.${c}` as 'category.BEER') : null);
   const text = shopText(s, lang === 'ta' ? { taluk, district, lang } : { taluk: s.taluk ?? '', district: s.district ?? '' });
+  // The area page for this shop's taluk, and the trading shops nearest to it
+  // (a bounded box scan, see nearbyShops).
+  const area = areaByTaluk(s.taluk_id);
+  const near = s.latitude != null && s.longitude != null
+    ? nearbyShops(s.latitude, s.longitude, 12).filter((x) => x.shop_no !== shopNo && x.shop_class !== 'closed' && x.shop_class !== 'other').slice(0, 8)
+    : [];
+  const kmText = (m: number) => (m < 1000 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`);
 
   return (
     <>
@@ -76,6 +84,7 @@ export default async function ShopPage({
           breadcrumbLd([
             { name: 'Shops', path: '/shops' },
             ...(s.district_id ? [{ name: tidy(s.district), path: `/districts/${s.district_id}` }] : []),
+            ...(area ? [{ name: `TASMAC near ${tidy(area.taluk)}`, path: areaPath(area) }] : []),
             { name: `Shop ${shopNo}` },
           ]),
         ]}
@@ -103,11 +112,18 @@ export default async function ShopPage({
             </h1>
             {s.address ? <p className="t-md dim measure mt-3">{s.address}</p> : null}
             <p className="t-sm dim-2 measure mt-2">{text.rest}</p>
-            {mapUrl ? (
-              <a href={mapUrl} target="_blank" rel="noreferrer noopener" className="chip mt-3" style={{ display: 'inline-flex' }}>
-                {t('shop.openInMaps')}
-              </a>
-            ) : null}
+            <div className="row g-2 wrap mt-3">
+              {mapUrl ? (
+                <a href={mapUrl} target="_blank" rel="noreferrer noopener" className="chip" style={{ display: 'inline-flex' }}>
+                  {t('shop.openInMaps')}
+                </a>
+              ) : null}
+              {area ? (
+                <Link href={areaPath(area)} className="chip">
+                  {lang === 'ta' ? `${taluk} அருகில் எல்லாக் கடைகளும் (${area.shops})` : `All TASMAC shops near ${tidy(s.taluk)} (${area.shops})`}
+                </Link>
+              ) : null}
+            </div>
           </div>
 
           <div className="grid gc-2 rule-t rule-l mt-6">
@@ -337,6 +353,36 @@ export default async function ShopPage({
           </>
         )}
       </section>
+      {near.length > 0 && (
+        <section className="section">
+          <SectionHead n="06" title={lang === 'ta' ? 'அருகிலுள்ள டாஸ்மாக் கடைகள்' : 'Nearby TASMAC shops'} note={lang === 'ta' ? 'நேர்கோட்டுத் தூரம்' : 'straight-line distance'} />
+          {near.map((x) => (
+            <Link key={x.shop_no} href={`/shops/${x.shop_no}`} className="record">
+              <div className="record-head">
+                <span className="record-title">
+                  <span className="num ox">#{x.shop_no}</span> {x.taluk ? tidy(x.taluk) : ''}
+                  {x.shop_class === 'elite' ? <span className="label br" style={{ marginLeft: 8 }}>{lang === 'ta' ? 'எலைட்' : 'Elite'}</span> : null}
+                </span>
+                <span className="num t-sm med shrink-0">{kmText(x.distance_m)}</span>
+              </div>
+              {x.address ? <div className="t-xs dim-2 mt-1">{x.address.replace(/\s+/g, ' ').trim()}</div> : null}
+              <div className="record-meta">
+                <F k={t('col.bottles')} v={x.units != null ? compactCount(x.units, lang) : '–'} />
+                <F k={t('col.skus')} v={x.sku_count ?? '–'} />
+              </div>
+            </Link>
+          ))}
+          {area ? (
+            <p className="t-sm mt-4">
+              <Link href={areaPath(area)} className="link-ox">
+                {lang === 'ta' ? `${taluk} பகுதியின் எல்லா ${area.shops} டாஸ்மாக் கடைகளும்` : `All ${area.shops} TASMAC shops near ${tidy(s.taluk)}`}
+              </Link>
+              {' · '}
+              <Link href="/near" className="link-ox">{lang === 'ta' ? 'பகுதி வாரியாக கடைகள்' : 'TASMAC shops by area'}</Link>
+            </p>
+          ) : null}
+        </section>
+      )}
     </>
   );
 }

@@ -1383,3 +1383,77 @@ export function eliteSummary() {
     shops: eliteShops().length,
   };
 }
+
+// ─────────────────────────── areas (taluks) ───────────────────────────
+
+export interface AreaRow {
+  taluk_id: number;
+  taluk: string;
+  district_id: number;
+  district: string;
+  /** Shops in the register that have ever reported stock and are not closed. */
+  shops: number;
+  /** Of those, how many reported at the latest sweep. */
+  reporting: number;
+  units: number;
+  elite: number;
+  /** Shops in this taluk on the closure list (G.O.(Ms) No.129, 12 May 2026). */
+  closed: number;
+  lat: number | null;
+  lon: number | null;
+  reported_at: string | null;
+}
+
+/**
+ * Every taluk that has a trading shop, with counts and the mean position of its
+ * shops, for the "TASMAC near <area>" pages. One grouped pass over ~4,900 shop
+ * rows and one sweep's reports (about 35 ms), kept per sweep.
+ */
+function areasUncached(): AreaRow[] {
+  return q<AreaRow>(
+    `WITH latest AS (SELECT MAX(snapshot_id) AS id FROM snapshot WHERE status IN ('ok','partial'))
+     SELECT t.taluk_id, t.name AS taluk, d.district_id, d.name AS district,
+            SUM(sh.ever_reported = 1 AND COALESCE(sh.shop_class,'') <> 'closed') AS shops,
+            SUM(r.shop_no IS NOT NULL AND COALESCE(sh.shop_class,'') <> 'closed') AS reporting,
+            COALESCE(SUM(CASE WHEN COALESCE(sh.shop_class,'') <> 'closed' THEN r.units END),0) AS units,
+            SUM(sh.shop_class = 'elite') AS elite,
+            SUM(sh.shop_class = 'closed') AS closed,
+            AVG(CASE WHEN sh.ever_reported = 1 THEN COALESCE(sh.latitude, sh.gis_latitude) END) AS lat,
+            AVG(CASE WHEN sh.ever_reported = 1 THEN COALESCE(sh.longitude, sh.gis_longitude) END) AS lon,
+            MAX(r.reported_at) AS reported_at
+       FROM shop sh
+       JOIN taluk t ON t.taluk_id = sh.taluk_id
+       JOIN district d ON d.district_id = t.district_id
+       LEFT JOIN shop_report r ON r.shop_no = sh.shop_no AND r.snapshot_id = (SELECT id FROM latest)
+      WHERE sh.ever_reported = 1 OR sh.shop_class = 'closed'
+      GROUP BY t.taluk_id
+     HAVING shops > 0
+      ORDER BY d.name, t.name`,
+  );
+}
+export const areas = perSweep('areas', areasUncached);
+
+export interface AreaShopRow {
+  shop_no: number;
+  address: string | null;
+  shop_class: string | null;
+  lat: number | null;
+  lon: number | null;
+  units: number | null;
+  sku_count: number | null;
+  reported_at: string | null;
+}
+
+/** One taluk's trading shops with their latest stock, most stocked first (at most a few dozen rows). */
+export function areaShops(talukId: number): AreaShopRow[] {
+  return q<AreaShopRow>(
+    `WITH latest AS (SELECT MAX(snapshot_id) AS id FROM snapshot WHERE status IN ('ok','partial'))
+     SELECT v.shop_no, v.address, v.shop_class, v.lat, v.lon, r.units, r.sku_count, r.reported_at
+       FROM v_shop_full v
+       LEFT JOIN shop_report r ON r.shop_no = v.shop_no AND r.snapshot_id = (SELECT id FROM latest)
+      WHERE v.taluk_id = ? AND v.ever_reported = 1 AND COALESCE(v.shop_class,'') <> 'closed'
+      ORDER BY r.units DESC NULLS LAST, v.shop_no
+      LIMIT 300`,
+    talukId,
+  );
+}

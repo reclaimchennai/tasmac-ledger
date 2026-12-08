@@ -2,7 +2,11 @@ import { readDb } from '@/lib/db';
 import { ShopsExplorer, type ExplorerStrings, type ShopRowLite } from '@/components/shops-explorer';
 import { page as i18n } from '@/lib/i18n';
 import { shopsText } from '@/lib/seo-lists';
-import { seo } from '@/lib/seo';
+import { JsonLd, faqLd, seo } from '@/lib/seo';
+import Link from 'next/link';
+import { Faq } from '@/components/faq';
+import { shopsFaq } from '@/lib/area-text';
+import { allAreas } from '@/lib/areas';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -129,5 +133,19 @@ export default async function Shops() {
     },
   };
 
-  return <ShopsExplorer rows={rows} classes={classes} strings={strings} />;
+  const faq = shopsFaq({ shops: rows.filter((r) => r.trading_status !== 'closed').length, elite: allAreas().reduce((s, a) => s + a.elite, 0), areas: allAreas().length }, lang);
+  return (
+    <>
+      <JsonLd nodes={[faqLd('/shops', faq)]} />
+      <ShopsExplorer rows={rows} classes={classes} strings={strings} />
+      <section className="section">
+        <p className="t-md">
+          <Link href="/near" className="link-ox">{lang === 'ta' ? 'பகுதி வாரியாக டாஸ்மாக் கடைகள், எல்லாப் பகுதிகளும்' : 'TASMAC shops by area, every taluk in Tamil Nadu'}</Link>
+          {' · '}
+          <Link href="/elite" className="link-ox">{lang === 'ta' ? 'எலைட் கடைகள்' : 'TASMAC Elite shops'}</Link>
+        </p>
+      </section>
+      <Faq title={lang === 'ta' ? 'கேள்விகள்' : 'Questions'} items={faq} />
+    </>
+  );
 }

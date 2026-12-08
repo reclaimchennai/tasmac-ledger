@@ -1,6 +1,6 @@
 import type { BrandRow, DistrictRow, ShopRow, SkuRow } from './queries';
 import type { Lang } from './i18n-shared';
-import { categoryName, clip, rupees, sizeText, tidy } from './seo';
+import { categoryName, clip, plainAddress, rupees, sizeText, tidy } from './seo';
 
 /**
  * The words each page leads with in search results, and the same sentence shown
@@ -97,7 +97,7 @@ export function brandText(b: BrandRow, o: { name: string; variants: SkuRow[]; la
 export function shopText(s: ShopRow, o: { taluk: string; district: string; lang?: Lang }): PageText {
   const lang = o.lang ?? 'en';
   const place = [tidy(o.taluk), tidy(o.district)].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
-  const addr = s.address ? tidy(s.address.replace(/\s+/g, ' ')).replace(/[\s.,]+$/, '') : '';
+  const addr = plainAddress(s.address);
 
   if (lang === 'ta') {
     const stock = s.units

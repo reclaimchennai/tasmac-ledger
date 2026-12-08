@@ -5,7 +5,7 @@ import { CategoryTag, Crumb, Empty, F, SectionHead, Stat } from '@/components/ui
 import { Th, sortHref } from '@/components/sort';
 import { compactCount, count, inr, size } from '@/lib/format';
 import { page as i18n } from '@/lib/i18n';
-import { JsonLd, breadcrumbLd, categoryName, productGroupLd, seo, tidy } from '@/lib/seo';
+import { JsonLd, brandImage, breadcrumbLd, categoryName, productGroupLd, seo, tidy } from '@/lib/seo';
 import { brandText } from '@/lib/seo-pages';
 import type { Metadata } from 'next';
 
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lineId: s
   const { lang, t, L } = await i18n();
   const name = L('product_line', lineId, b.name);
   const { rows } = skuList({ productLineId: lineId, sort: 'size', dir: 'asc', limit: 200 });
-  return seo({ ...brandText(b, { name: b.name, variants: rows, lang }), path: `/brands/${lineId}`, lang });
+  return seo({ ...brandText(b, { name: b.name, variants: rows, lang }), path: `/brands/${lineId}`, lang, image: { url: brandImage(lineId), alt: `${tidy(b.name)}, TASMAC prices` } });
 }
 
 export default async function BrandPage({
@@ -49,12 +49,13 @@ export default async function BrandPage({
     <>
       <JsonLd
         nodes={[
+          // English names in structured data on the Tamil pages too (see the bottling page).
           productGroupLd({
-            path: `/brands/${lineId}`, name: tidy(name), category: categoryName(b.categories?.split(',')[0]),
-            maker: tidy(b.supplier_name) || null, description: text.lede, low: b.min_mrp, high: b.max_mrp,
+            path: `/brands/${lineId}`, name: tidy(b.name), category: categoryName(b.categories?.split(',')[0]),
+            maker: tidy(b.supplier_name) || null, description: text.lede, low: b.min_mrp, high: b.max_mrp, image: brandImage(lineId),
             variants: variants.map((v) => ({ path: `/catalogue/${v.sku_id}`, name: v.product_name, mrp: v.mrp, inStock: v.shops_stocking > 0 })),
           }),
-          breadcrumbLd([{ name: 'Brands', path: '/brands' }, { name: tidy(name) }]),
+          breadcrumbLd([{ name: 'Brands', path: '/brands' }, { name: tidy(b.name) }]),
         ]}
       />
       <Crumb items={[{ href: '/brands', label: t('nav.brands') }, { label: name }]} />
