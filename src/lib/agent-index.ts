@@ -10,6 +10,7 @@ export const STATIC_PAGES: { path: string; title: string; about: string }[] = [
   { path: '/shops', title: 'Shops', about: 'All TASMAC shops on a map and in a ledger, with stock and last report' },
   { path: '/near', title: 'Shops by area', about: 'The TASMAC shops near every area (taluk) of Tamil Nadu, each with its shops, addresses, map links and live stock' },
   { path: '/catalogue', title: 'Catalogue', about: 'Every bottling with its MRP, maker and reach' },
+  { path: '/dry-days', title: 'Dry days', about: 'Whether TASMAC is open today, the four dry days of the year (Republic Day, Independence Day, Milad-un-Nabi, Gandhi Jayanti) and the sales records for each past one' },
   { path: '/elite', title: 'Elite price list', about: 'The imported and premium range sold at TASMAC Elite shops, with MRP, how many Elite shops stock each bottling, and the Elite shops' },
   { path: '/brands', title: 'Brands', about: 'Brands with price range, sizes and reach' },
   { path: '/districts', title: 'Districts', about: 'The 38 districts with shops, stock and taluks' },

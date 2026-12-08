@@ -6,6 +6,7 @@ import { JsonLd, faqLd, seo } from '@/lib/seo';
 import Link from 'next/link';
 import { Faq } from '@/components/faq';
 import { shopsFaq } from '@/lib/area-text';
+import { closedFaqItem } from '@/lib/dry-days';
 import { allAreas } from '@/lib/areas';
 import type { Metadata } from 'next';
 
@@ -134,6 +135,7 @@ export default async function Shops() {
   };
 
   const faq = shopsFaq({ shops: rows.filter((r) => r.trading_status !== 'closed').length, elite: allAreas().reduce((s, a) => s + a.elite, 0), areas: allAreas().length }, lang);
+  faq.push(closedFaqItem(lang));
   return (
     <>
       <JsonLd nodes={[faqLd('/shops', faq)]} />

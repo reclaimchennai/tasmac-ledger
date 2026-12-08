@@ -6,8 +6,8 @@ import { clip, tidy } from './seo';
  *
  * Everything here comes from our own tables (the shop register, the latest
  * stock sweep, and the closure list of G.O.(Ms) No.129 dated 12 May 2026).
- * Opening hours and dry days are not stated, because TASMAC has published no
- * notice we can cite for them. Copy rule, no colons and no em dashes.
+ * Opening hours are not stated, because TASMAC has published no notice we can
+ * cite for them. Dry days come from dry-days.ts, checked against our sales records. Copy rule, no colons and no em dashes.
  */
 
 const n = (x: number) => Math.round(x).toLocaleString('en-IN');

@@ -22,11 +22,15 @@ export const ANALYSIS_FROM = '2026-08-10';
 export const CATEGORIES = ['BRANDY', 'RUM', 'VODKA', 'BEER', 'WINE', 'GIN', 'WHISKY', 'OTHER'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-/** Dry days the state declares, by name. Others are found from the data. */
+/**
+ * Dry days the state declares, by name, as seen in the data. Others are found
+ * from the data. The yearly calendar, with dates still to come, is in dry-days.ts.
+ */
 export const DRY_DAYS: Record<string, string> = {
   '2026-08-15': 'independence',
   '2026-08-26': 'milad',
   '2026-10-02': 'gandhi',
+  '2027-01-26': 'republic',
 };
 
 /**

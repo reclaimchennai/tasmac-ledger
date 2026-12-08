@@ -140,6 +140,7 @@ const en = {
   perDay: 'Per day',
   dry: 'Dry day',
   dryNames: {
+    republic: 'Republic Day',
     independence: 'Independence Day',
     milad: 'Milad-un-Nabi',
     gandhi: 'Gandhi Jayanti',
@@ -287,6 +288,7 @@ const ta: DbStrings = {
   perDay: 'நாளொன்றுக்கு',
   dry: 'மதுவிலக்கு நாள்',
   dryNames: {
+    republic: 'குடியரசு தினம்',
     independence: 'சுதந்திர தினம்',
     milad: 'மிலாது நபி',
     gandhi: 'காந்தி ஜெயந்தி',

@@ -9,6 +9,7 @@ import { categoryColor, compactCount, count, dayLabel, inr, size, stamp } from '
 import { page as i18n } from '@/lib/i18n';
 import { JsonLd, breadcrumbLd, liquorStoreLd, seo, tidy } from '@/lib/seo';
 import { shopText } from '@/lib/seo-pages';
+import { upcomingDryDates } from '@/lib/dry-days';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -79,7 +80,7 @@ export default async function ShopPage({
         nodes={[
           liquorStoreLd({
             path: `/shops/${shopNo}`, shopNo, address: s.address, taluk: s.taluk, district: s.district,
-            lat: s.latitude, lon: s.longitude, description: text.lede,
+            lat: s.latitude, lon: s.longitude, description: text.lede, closedOn: upcomingDryDates(),
           }),
           breadcrumbLd([
             { name: 'Shops', path: '/shops' },

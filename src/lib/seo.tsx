@@ -276,6 +276,8 @@ export function productGroupLd(p: {
 export function liquorStoreLd(s: {
   path: string; shopNo: number; address: string | null; taluk: string | null; district: string | null;
   lat: number | null; lon: number | null; description: string;
+  /** Dry days ahead (YYYY-MM-DD): the shop is shut all day, which Google reads as opens = closes = 00:00. */
+  closedOn?: string[];
 }) {
   return {
     '@type': 'LiquorStore',
@@ -293,6 +295,9 @@ export function liquorStoreLd(s: {
     },
     ...(s.lat && s.lon ? { geo: { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon } } : {}),
     ...(s.lat && s.lon ? { hasMap: `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}` } : {}),
+    ...(s.closedOn?.length
+      ? { specialOpeningHoursSpecification: s.closedOn.map((d) => ({ '@type': 'OpeningHoursSpecification', validFrom: d, validThrough: d, opens: '00:00', closes: '00:00' })) }
+      : {}),
   };
 }
 

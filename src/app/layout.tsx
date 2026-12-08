@@ -130,6 +130,7 @@ async function Footer() {
           <div className="t-sm mt-2 row g-3 wrap">
             <Link href="/near" className="link-ox">{lang === 'ta' ? 'பகுதி வாரியாக கடைகள்' : 'Shops by area'}</Link>
             <Link href="/elite" className="link-ox">{lang === 'ta' ? 'எலைட் விலைப் பட்டியல்' : 'Elite price list'}</Link>
+            <Link href="/dry-days" className="link-ox">{lang === 'ta' ? 'டாஸ்மாக் விடுமுறை நாட்கள்' : 'TASMAC holidays'}</Link>
           </div>
         </div>
         <div>

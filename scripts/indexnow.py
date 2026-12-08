@@ -23,7 +23,7 @@ ENDPOINT = "https://api.indexnow.org/indexnow"
 BATCH = 10_000  # the protocol's limit per request
 
 # Pages whose numbers move every day: the lists, the area pages, the drink pages, the dashboard.
-DAILY = re.compile(r"^/(ta/?)?($|db|shops$|near($|/)|catalogue($|\?c=)|brands($|\?c=)|types/|districts$|elite$|suppliers$)")
+DAILY = re.compile(r"^/(ta/?)?($|db|shops$|near($|/)|catalogue($|\?c=)|brands($|\?c=)|types/|districts$|elite$|dry-days$|suppliers$)")
 
 
 def key() -> str:
