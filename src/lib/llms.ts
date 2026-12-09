@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { STATIC_PAGES } from './agent-index';
 import { overview } from './public-api';
 import { OPENAPI } from './openapi';
-import { API_BASE, DOCS, REPO, SITE } from './public-api-urls';
+import { API_BASE, DOCS, MCP_URL, REPO, SITE } from './public-api-urls';
 import { pageMarkdown } from './agent-md';
 
 const inr = (n: number | null | undefined) => (n == null ? 'n/a' : `Rs ${Math.round(n / 1e7).toLocaleString('en-IN')} crore`);
@@ -35,7 +35,7 @@ Notes for agents
 
 - [API guide](${DOCS}) with endpoints, examples and fair use
 - [OpenAPI 3.1](${API_BASE}/openapi.json), a machine-readable description of the REST API at ${API_BASE}
-- [MCP server](${SITE}/mcp), Streamable HTTP, read-only, no key. Tools for search, bottlings, brands, shops, districts, daily sales and the price index
+- [MCP server](${MCP_URL}), Streamable HTTP, read-only, no key. Tools for search, bottlings, brands, shops, districts, daily sales and the price index
 - [API catalog](${SITE}/.well-known/api-catalog), an RFC 9727 linkset
 
 ## Pages

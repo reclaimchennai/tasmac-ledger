@@ -12,7 +12,7 @@ import { priceIndex } from './price-index';
  * the pages and are not part of the public contract.
  */
 
-import { API_BASE, DOCS, REPO, SITE } from './public-api-urls';
+import { API_BASE, DOCS, MCP_URL, REPO, SITE } from './public-api-urls';
 export { API_BASE, DOCS, REPO, SITE };
 
 export class ApiError extends Error {
@@ -407,7 +407,7 @@ export function route(seg: string[], p: Params): unknown {
         about: 'Read-only open data on Tamil Nadu TASMAC liquor shops, prices and sales. English, JSON, rupees.',
         docs: DOCS,
         openapi: `${API_BASE}/openapi.json`,
-        mcp: `${SITE}/mcp`,
+        mcp: MCP_URL,
         data: `${REPO}/releases/latest`,
         endpoints: [
           '/overview', '/search?q=', '/products', '/products/{sku_id}', '/brands', '/brands/{brand_id}', '/makers',

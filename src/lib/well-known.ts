@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import { API_BASE, DOCS, REPO, SITE } from './public-api-urls';
-import { SERVER, INSTRUCTIONS, toolList } from './mcp';
+import { API_BASE, DOCS, MCP_CARD, MCP_URL, REPO, SITE } from './public-api-urls';
+import { SERVER, INSTRUCTIONS, VERSIONS, toolList } from './mcp';
 import { search as apiSearch } from './public-api';
 
 /** Discovery documents under /.well-known (rewritten here by next.config.mjs). */
@@ -29,7 +29,7 @@ back to 2012.
 
 ## How
 
-Use the MCP server at ${SITE}/mcp (Streamable HTTP, no key) or the REST API at
+Use the MCP server at ${MCP_URL} (Streamable HTTP, no key) or the REST API at
 ${API_BASE} (OpenAPI at ${API_BASE}/openapi.json). Both are read-only JSON.
 
 1. Turn a name into an id with \`GET ${API_BASE}/search?q=old%20monk\`.
@@ -71,6 +71,25 @@ export function serverCard() {
   };
 }
 
+/**
+ * The server card in the current format (MCP SEP-2127, schema v1), served at
+ * /mcp/server-card and by the gateway at ${MCP_CARD}. No tools list; clients
+ * read that from tools/list. The older card stays at /.well-known/mcp/server-card.json.
+ */
+export function serverCardV1() {
+  const remote = (url: string) => ({ type: 'streamable-http', url, supportedProtocolVersions: VERSIONS });
+  return {
+    $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
+    name: 'city.reclaim/tasmac',
+    version: SERVER.version,
+    title: SERVER.title,
+    description: 'Tamil Nadu TASMAC liquor MRP since 2012, shops, stock and daily sales',
+    websiteUrl: SITE,
+    remotes: [remote(MCP_URL), remote(`${SITE}/mcp`)],
+    repository: { source: 'github', url: REPO },
+  };
+}
+
 export function apiCatalog() {
   return {
     linkset: [
@@ -86,8 +105,16 @@ export function apiCatalog() {
         'service-doc': [{ href: DOCS, type: 'text/html' }],
       },
       {
+        anchor: MCP_URL,
+        'service-desc': [{ href: MCP_CARD, type: 'application/mcp-server-card+json' }],
+        'service-doc': [{ href: DOCS, type: 'text/html' }],
+      },
+      {
         anchor: `${SITE}/mcp`,
-        'service-desc': [{ href: `${SITE}/.well-known/mcp/server-card.json`, type: 'application/json' }],
+        'service-desc': [
+          { href: `${SITE}/mcp/server-card`, type: 'application/mcp-server-card+json' },
+          { href: `${SITE}/.well-known/mcp/server-card.json`, type: 'application/json' },
+        ],
         'service-doc': [{ href: DOCS, type: 'text/html' }],
       },
     ],
@@ -118,7 +145,7 @@ export function aiCatalog() {
         identifier: `urn:air:${HOST}:server:tasmac-ledger`,
         displayName: 'TASMAC Ledger MCP server',
         type: 'application/mcp-server-card+json',
-        url: `${SITE}/.well-known/mcp/server-card.json`,
+        url: MCP_CARD,
         description: 'Read-only tools for TASMAC prices, shops, stock and daily sales in Tamil Nadu.',
         representativeQueries: [
           'what is the price of a quarter of Old Monk at TASMAC',
@@ -160,7 +187,7 @@ export function searchMarkdown(q: string): string {
   for (const r of results) {
     lines.push(`- **${label[r.kind] ?? r.kind}** [${r.title}](${r.url}.md), ${r.subtitle}. JSON ${API_BASE}/${r.kind === 'product' ? 'products' : r.kind === 'maker' ? 'makers' : r.kind + 's'}${r.kind === 'maker' ? '?q=' + encodeURIComponent(r.title) : '/' + r.id}`);
   }
-  lines.push('', `More: the REST API ${DOCS}, the MCP server ${SITE}/mcp.`, '');
+  lines.push('', `More: the REST API ${DOCS}, the MCP server ${MCP_URL}.`, '');
   return lines.join('\n');
 }
 
@@ -169,7 +196,7 @@ export const AUTH_MD = `# TASMAC Ledger auth.md
 No authentication. Every endpoint of TASMAC Ledger is public and read-only, for people and agents alike.
 
 - **Who.** any agent, bot or program. No registration, no account, no API key, no token.
-- **Endpoints.** the REST API at ${API_BASE} (OpenAPI ${API_BASE}/openapi.json), the MCP server at ${SITE}/mcp, every page as Markdown, and the search at ${SITE}/.well-known/search?q={query}.
+- **Endpoints.** the REST API at ${API_BASE} (OpenAPI ${API_BASE}/openapi.json), the MCP server at ${MCP_URL}, every page as Markdown, and the search at ${SITE}/.well-known/search?q={query}.
 - **Credentials.** none. Send no Authorization header. Requests that carry one are treated the same as those that do not.
 - **Fair use.** keep to a few requests a second and cache what you fetch; answers change every 20 minutes at most. For bulk work download the files at ${REPO}/releases/latest instead of paging the API.
 - **Docs.** ${DOCS}

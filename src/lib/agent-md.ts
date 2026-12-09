@@ -1,7 +1,7 @@
 import 'server-only';
 import { parse, NodeType, type HTMLElement, type Node } from 'node-html-parser';
 import { NodeHtmlMarkdown } from 'node-html-markdown';
-import { DOCS, REPO, SITE } from './public-api-urls';
+import { DOCS, MCP_URL, REPO, SITE } from './public-api-urls';
 
 /**
  * Markdown for agents.
@@ -109,7 +109,7 @@ export function pageToMarkdown(html: string, path: string, lang: string): string
     `  endpoint: ${yaml(SITE + '/.well-known/search?q={query}')}`,
     '  method: "GET"',
     `  documentation: ${yaml(DOCS)}`,
-    `  mcp: ${yaml(SITE + '/mcp')}`,
+    `  mcp: ${yaml(MCP_URL)}`,
     '---',
     '',
     body,

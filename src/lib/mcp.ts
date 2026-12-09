@@ -3,7 +3,7 @@ import { route, ApiError, DOCS, REPO } from './public-api';
 
 /** MCP server definition: the tools are the same calls as the REST API in /api/v1. */
 
-const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
+export const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
 export const SERVER = { name: 'tasmac-ledger', title: 'TASMAC Ledger', version: '1.0.0', websiteUrl: 'https://tasmac.reclaimchennai.city' };
 export const INSTRUCTIONS =
   'Open data on Tamil Nadu TASMAC liquor shops, prices and sales. Prices are the printed MRP in rupees. ' +
