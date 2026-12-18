@@ -16,6 +16,9 @@ export function db(): Database.Database {
   // The harvester and the analytics builder both write; wait out each other's
   // per-day transactions rather than failing on the first SQLITE_BUSY.
   d.pragma('busy_timeout = 30000');
+  // Each time the log restarts after a checkpoint, cut the -wal file back to 64 MB.
+  // Without this it stays at its high-water mark (1.4 GB after a long backup read).
+  d.pragma('journal_size_limit = 67108864');
   d.exec(readFileSync(join(here, 'schema.sql'), 'utf8'));
   _db = d;
   return d;
