@@ -15,6 +15,8 @@ export const STATIC_PAGES: { path: string; title: string; about: string }[] = [
   { path: '/brands', title: 'Brands', about: 'Brands with price range, sizes and reach' },
   { path: '/districts', title: 'Districts', about: 'The 38 districts with shops, stock and taluks' },
   { path: '/suppliers', title: 'Makers', about: 'Distilleries, breweries and importers that supply TASMAC' },
+  { path: '/privacy', title: 'Privacy', about: 'What the site, the API, the MCP server and the Telegram bot keep, and what they do not' },
+  { path: '/terms', title: 'Terms of use', about: 'Free use, fair use of the API and MCP server, reuse of the data, no warranty' },
   { path: '/method', title: 'Method', about: 'How the feed is read, how sales are worked out, and what the numbers can and cannot say' },
 ];
 

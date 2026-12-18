@@ -24,6 +24,15 @@ export function saveLocation(chatId: number, lat: number, lon: number) {
   d().prepare('UPDATE bot_user SET last_lat = ?, last_lon = ?, last_seen = ? WHERE chat_id = ?').run(lat, lon, istStamp(), chatId);
 }
 
+/** /forget: everything the bot keeps about one chat, gone. */
+export function forgetUser(chatId: number) {
+  d().transaction(() => {
+    d().prepare('DELETE FROM bot_fav_shop WHERE chat_id = ?').run(chatId);
+    d().prepare('DELETE FROM bot_fav_sku WHERE chat_id = ?').run(chatId);
+    d().prepare('DELETE FROM bot_user WHERE chat_id = ?').run(chatId);
+  })();
+}
+
 export function getUser(chatId: number) {
   return d().prepare('SELECT * FROM bot_user WHERE chat_id = ?').get(chatId) as
     | { chat_id: number; first_name: string | null; last_lat: number | null; last_lon: number | null }

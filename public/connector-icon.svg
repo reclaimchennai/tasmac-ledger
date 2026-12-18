@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#7d1f2a"/>
+  <!-- a bottle, its label ruled like a ledger -->
+  <path fill="#f2ede1" d="M226 72h60v22h-6v70c0 18 10 30 26 44c22 19 36 40 36 74v126c0 22-14 36-36 36H206c-22 0-36-14-36-36V282c0-34 14-55 36-74c16-14 26-26 26-44V94h-6z"/>
+  <rect x="196" y="300" width="120" height="16" fill="#7d1f2a"/>
+  <rect x="196" y="340" width="120" height="16" fill="#7d1f2a"/>
+  <rect x="196" y="380" width="80" height="16" fill="#7d1f2a"/>
+</svg>

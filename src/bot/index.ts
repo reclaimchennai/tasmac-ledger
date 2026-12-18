@@ -344,6 +344,13 @@ async function onMessage(m: TgMessage) {
   const text = (m.text ?? '').trim();
   if (!text) return;
 
+  // Before anything else, so a forgotten chat is not written straight back.
+  if (/^\/forget(@\w+)?$/i.test(text)) {
+    q.forgetUser(chatId);
+    await tg.sendMessage(chatId, 'Done. Your name, location and saved shops and bottles are deleted. Send /start to use the bot again.');
+    return;
+  }
+
   if (text.startsWith('/')) {
     const cmd = text.split(/[\s@]/)[0].toLowerCase();
     switch (cmd) {
@@ -368,7 +375,7 @@ async function onMessage(m: TgMessage) {
         return;
       }
       default:
-        await tg.sendMessage(chatId, 'Unknown command. Try /start, /near, /saved, or just type a brand name.');
+        await tg.sendMessage(chatId, 'Unknown command. Try /start, /near, /saved, /forget, or just type a brand name.');
         return;
     }
   }
