@@ -269,7 +269,14 @@ def open_data(c, tables, readme, licence):
 
 
 
+# Raw months before meta raw_from_day were moved off the live database to SVR by
+# scripts/archive-raw.py, as the same files this writes. They are copied from there.
+RAW_ARCHIVE = Path.home() / "svr" / "projects" / "tasmac" / "raw-archive"
+
+
 def raw_readings(c):
+    row = c.execute("SELECT value FROM meta WHERE key = 'raw_from_day'").fetchone()
+    archived_before = row[0][:7] if row else "0000-00"
     tmp = OUT / "_parquet"
     tmp.mkdir(exist_ok=True)
     print("raw readings")
@@ -282,6 +289,13 @@ def raw_readings(c):
         for m in months:
             lo, hi = c.execute("SELECT MIN(snapshot_id), MAX(snapshot_id) FROM snapshot WHERE substr(started_at, 1, 7) = ?", (m,)).fetchone()
             for table, order in (("stock_event", "event_id"), ("shop_report", "snapshot_id, shop_no")):
+                if m < archived_before:
+                    src = RAW_ARCHIVE / table / f"{table}_{m}.parquet"
+                    if not src.exists():
+                        sys.exit(f"{src} is missing: is ~/svr mounted? Archived months come only from there.")
+                    z.write(src, f"tasmac-stock-readings/{table}/{table}_{m}.parquet")
+                    print(f"  {table}_{m}.parquet from the SVR archive, {src.stat().st_size / 1e6:.0f} MB")
+                    continue
                 p = tmp / f"{table}_{m}.parquet"
                 n = write_parquet(
                     c.execute(f"SELECT * FROM {table} WHERE snapshot_id BETWEEN ? AND ? ORDER BY {order}", (lo, hi)),

@@ -263,12 +263,13 @@ function topMoversIn(districtId: number, limit: number, day?: string): MoverRow[
           JOIN shop shc ON shc.shop_no = sc.shop_no AND shc.district_id = ?
          GROUP BY sc.sku_id
       ),
+      -- From the district sales facts, not the raw change log: raw rows older than
+      -- the live window are archived on SVR (scripts/archive-raw.py), the facts are not.
       sold AS (
-        SELECT e.sku_id, SUM(-e.delta) AS units_sold
-          FROM stock_event e
-          JOIN shop she ON she.shop_no = e.shop_no AND she.district_id = ?
-         WHERE e.delta < 0 AND (? IS NULL OR date(e.observed_at) = ?)
-         GROUP BY e.sku_id
+        SELECT f.sku_id, SUM(f.units) AS units_sold
+          FROM fact_sales f
+         WHERE f.district_id = ? AND (? IS NULL OR f.day = ?)
+         GROUP BY f.sku_id
       )
       SELECT s.sku_id, COALESCE(nask.display_name, s.product_name) AS product_name,
              s.unit_name, lt.category, COALESCE(nasu.display_name, sup.name) AS supplier_name, s.mrp,

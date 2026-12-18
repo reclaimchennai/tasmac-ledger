@@ -13,13 +13,16 @@
  *   • MRP is the shelf price, so revenue is gross retail, not TASMAC's margin.
  * Under-counting is the systematic direction, so treat these as a floor.
  */
-import { db } from '../lib/db';
+import { db, getMeta } from '../lib/db';
 import { istDay } from '../lib/normalise';
 import { log } from './util';
 
 export function rebuildRollups(sinceDay?: string): void {
   const d = db();
-  const from = sinceDay ?? '0000-00-00';
+  // Raw rows before raw_from_day are archived on SVR (scripts/archive-raw.py), so
+  // days before it are never deleted or rebuilt: there is nothing left to rebuild them from.
+  const floor = getMeta('raw_from_day') ?? '0000-00-00';
+  const from = sinceDay && sinceDay > floor ? sinceDay : floor;
 
   log(`rebuilding rollups from ${from}`);
 

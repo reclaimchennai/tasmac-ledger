@@ -19,7 +19,7 @@
  *   npx tsx src/scraper/analytics.ts            # rebuild everything
  *   npx tsx src/scraper/analytics.ts --since=2026-10-01
  */
-import { db } from '../lib/db';
+import { db, getMeta } from '../lib/db';
 import { log } from './util';
 
 /** Trading day of an IST timestamp column, as SQL. */
@@ -62,10 +62,14 @@ export function rebuildAnalytics(sinceDay?: string): void {
   const ins = d.prepare('INSERT OR IGNORE INTO sales_exclusion (snapshot_id, supplier_id, reason) VALUES (?, ?, ?)');
   for (const x of DECLARED) ins.run(x.snapshot_id, x.supplier_id, x.reason);
 
-  const first =
+  // Raw rows before raw_from_day are archived on SVR (scripts/archive-raw.py): the
+  // facts for those days stay as built and are never rebuilt from a partial log.
+  const floor = getMeta('raw_from_day');
+  const asked =
     sinceDay ??
     ((d.prepare(`SELECT ${TRADING_DAY('MIN(observed_at)')} AS day FROM stock_event`).get() as { day: string | null }).day ??
       tradingDay());
+  const first = floor && asked < floor ? floor : asked;
   const last = tradingDay();
   log(`rebuilding analytics for trading days ${first} → ${last}`);
 
