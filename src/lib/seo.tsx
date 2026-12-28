@@ -196,23 +196,27 @@ export const skuImage = (skuId: number) => `${SITE}/og/sku/${skuId}.png`;
 export const brandImage = (lineId: number) => `${SITE}/og/brand/${lineId}.png`;
 
 /**
- * TASMAC sells only over the counter in its own shops and never ships, so the
- * offer says exactly that (schema.org `doesNotShip`), within India. There is no
- * return policy here: TASMAC publishes none that we can cite, and Google's
- * `hasMerchantReturnPolicy` is a recommendation, not a requirement, so it is
- * left out rather than guessed. Ratings and reviews are left out for the same
- * reason; this is open data, not a shop.
+ * This is open data about products sold in TASMAC's shops, not a shop. Google
+ * keeps "merchant listings" for pages where people can buy, and treats a plain
+ * `Offer` as one, then asks for a returns policy and shipping. So a price here is
+ * an `AggregateOffer` (one MRP, offered by the shops that stock it), which Google
+ * reads as a product snippet. Ratings and reviews are left out because we have none.
+ *
+ * Google also rejects a Product with no offer, review or rating, so a listing
+ * that TASMAC has not priced yet gets no Product node until its MRP appears.
  */
-const NO_SHIPPING = {
-  '@type': 'OfferShippingDetails',
-  doesNotShip: true,
-  shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
-};
+
+/** Google flags long brand names. It publishes no limit; 70 is Merchant Center's. */
+function brandName(name: string): string {
+  if (name.length <= 70) return name;
+  return name.slice(0, 71).replace(/\s+\S*$/, '');
+}
 
 export function productLd(p: {
   path: string; name: string; brand: string; category: string; size?: string;
-  mrp: number | null; inStock: boolean; maker?: string | null; description: string; sku: number; image: string;
+  mrp: number | null; shops: number; maker?: string | null; description: string; sku: number; image: string;
 }) {
+  if (!p.mrp) return null;
   return {
     '@type': 'Product',
     '@id': `${SITE}${p.path}#product`,
@@ -220,26 +224,23 @@ export function productLd(p: {
     description: p.description,
     sku: String(p.sku),
     image: p.image,
-    brand: { '@type': 'Brand', name: p.brand },
+    brand: { '@type': 'Brand', name: brandName(p.brand) },
     category: p.category,
     ...(p.size ? { size: p.size } : {}),
     ...(p.maker ? { manufacturer: { '@type': 'Organization', name: p.maker } } : {}),
     url: SITE + p.path,
-    ...(p.mrp
-      ? {
-          offers: {
-            '@type': 'Offer',
-            price: p.mrp,
-            priceCurrency: 'INR',
-            availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-            itemCondition: 'https://schema.org/NewCondition',
-            url: SITE + p.path,
-            seller: TASMAC_ORG,
-            areaServed: { '@type': 'State', name: 'Tamil Nadu' },
-            shippingDetails: NO_SHIPPING,
-          },
-        }
-      : {}),
+    offers: {
+      '@type': 'AggregateOffer',
+      lowPrice: p.mrp,
+      highPrice: p.mrp,
+      priceCurrency: 'INR',
+      ...(p.shops > 0 ? { offerCount: p.shops } : {}),
+      availability: p.shops > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      url: SITE + p.path,
+      seller: TASMAC_ORG,
+      areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+    },
   };
 }
 
@@ -247,29 +248,26 @@ export function productGroupLd(p: {
   path: string; name: string; category: string; maker?: string | null; description: string; image: string;
   low: number | null; high: number | null; variants: { path: string; name: string; size?: string; mrp: number | null; inStock: boolean }[];
 }) {
+  if (!p.low) return null;
   return {
     '@type': 'Product',
     '@id': `${SITE}${p.path}#product`,
     name: p.name,
     description: p.description,
     image: p.image,
-    brand: { '@type': 'Brand', name: p.name },
+    brand: { '@type': 'Brand', name: brandName(p.name) },
     category: p.category,
     ...(p.maker ? { manufacturer: { '@type': 'Organization', name: p.maker } } : {}),
     url: SITE + p.path,
-    ...(p.low
-      ? {
-          offers: {
-            '@type': 'AggregateOffer',
-            lowPrice: p.low,
-            highPrice: p.high ?? p.low,
-            priceCurrency: 'INR',
-            offerCount: p.variants.length,
-            seller: TASMAC_ORG,
-            areaServed: { '@type': 'State', name: 'Tamil Nadu' },
-          },
-        }
-      : {}),
+    offers: {
+      '@type': 'AggregateOffer',
+      lowPrice: p.low,
+      highPrice: p.high ?? p.low,
+      priceCurrency: 'INR',
+      offerCount: p.variants.length,
+      seller: TASMAC_ORG,
+      areaServed: { '@type': 'State', name: 'Tamil Nadu' },
+    },
   };
 }
 
@@ -336,7 +334,7 @@ export function faqLd(path: string, items: { q: string; a: string }[]) {
 }
 
 /** One `<script type="application/ld+json">` holding a graph of nodes. */
-export function JsonLd({ nodes }: { nodes: object[] }) {
-  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes }).replace(/</g, '\\u003c');
+export function JsonLd({ nodes }: { nodes: (object | null)[] }) {
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes.filter(Boolean) }).replace(/</g, '\\u003c');
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
 }

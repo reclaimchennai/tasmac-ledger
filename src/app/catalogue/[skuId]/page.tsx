@@ -61,7 +61,7 @@ export default async function SkuPage({ params }: { params: Promise<{ skuId: str
           // with the English brand names, and the Tamil transliterations read poorly.
           productLd({
             path: `/catalogue/${skuId}`, name: tidy(s.product_name), brand: tidy(s.product_line), category: categoryName(s.category),
-            size: sizeText(s.unit_name) || undefined, mrp: s.mrp, inStock: s.shops_stocking > 0,
+            size: sizeText(s.unit_name) || undefined, mrp: s.mrp, shops: s.shops_stocking,
             maker: tidy(s.supplier_name) || null, description: text.lede, sku: skuId, image: skuImage(skuId),
           }),
           breadcrumbLd([
